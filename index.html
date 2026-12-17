@@ -76,47 +76,14 @@ p { text-wrap: pretty; }
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: max(32px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(48px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+  padding: max(32px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(32px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
   background: var(--white);
-  text-align: center;
 }
 .hero h1 { margin: 0; font-size: inherit; font-weight: inherit; line-height: 0; }
 .hero img {
   width: min(84vw, 520px);
   height: auto;
   display: block;
-}
-.hero-copy {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  margin-top: -8px;
-  max-width: 640px;
-}
-.tagline {
-  margin: 0;
-  font-family: var(--serif);
-  font-weight: 400;
-  font-size: clamp(36px, 6vw, 64px);
-  line-height: 0.95;
-  letter-spacing: -0.03em;
-}
-.tick {
-  display: block;
-  width: 28px;
-  height: 2px;
-  margin: 20px 0 0;
-  background: var(--pink);
-  border-radius: 2px;
-}
-.rule {
-  margin: 16px 0 0;
-  max-width: 34ch;
-  font-size: clamp(15px, 2.2vw, 18px);
-  font-weight: 500;
-  line-height: 1.45;
-  letter-spacing: -0.014em;
-  color: var(--body);
 }
 
 .band { padding: 108px 0 112px; }
@@ -522,8 +489,6 @@ p { text-wrap: pretty; }
 }
 @media (max-width: 560px) {
   .wrap { width: min(1120px, calc(100% - 32px)); }
-  .hero-copy { margin-top: -4px; }
-  .tick { margin-top: 16px; }
   .score-num { gap: 8px; }
   .stepper { grid-template-columns: minmax(0, 1fr) 16px minmax(0, 1fr) 16px minmax(0, 1fr); gap: 6px; }
   .reticle i { width: 13px; height: 13px; }
@@ -548,11 +513,6 @@ p { text-wrap: pretty; }
     <h1>
       <img src="/chadmatch-logo.jpg" alt="Chad Match" width="1408" height="1408" fetchpriority="high" decoding="async">
     </h1>
-    <div class="hero-copy">
-      <p class="tagline">Scored out of 10.</p>
-      <span class="tick" aria-hidden="true"></span>
-      <p class="rule">Only the top 20% of men are allowed to join.</p>
-    </div>
   </header>
 
   <section class="band band-blush" aria-labelledby="scan-title">
