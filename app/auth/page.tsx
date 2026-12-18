@@ -5,6 +5,7 @@ import { createBrowserSupabase, isSupabaseConfigured } from "@/lib/supabase";
 import { destination, normalizeProfile } from "@/lib/profile";
 import { hardNavigate } from "@/lib/navigate";
 import { PROFILE_COLUMNS, type Profile } from "@/lib/types";
+import { emailConfirmationRedirect } from "@/lib/email-confirm";
 import { errorText } from "@/lib/format";
 import { Frame } from "@/components/app-shell";
 import { Button, Field, Notice } from "@/components/ui";
@@ -55,7 +56,11 @@ export default function AuthPage() {
     try {
       const supabase = createBrowserSupabase();
       if (tab === "signup") {
-        const { data, error: signError } = await supabase.auth.signUp({ email: email.trim(), password });
+        const { data, error: signError } = await supabase.auth.signUp({
+          email: email.trim(),
+          password,
+          options: { emailRedirectTo: emailConfirmationRedirect() },
+        });
         if (signError) {
           setError(errorText(signError));
           return;

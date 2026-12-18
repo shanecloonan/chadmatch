@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { createBrowserSupabase, isSupabaseConfigured } from "@/lib/supabase";
 import { destination, isAdmitted, normalizeProfile, profileComplete } from "@/lib/profile";
@@ -27,6 +27,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [email, setEmail] = useState<string | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [matchCount, setMatchCount] = useState(0);
+  const pathname = usePathname();
+  const pathnameRef = useRef(pathname);
+  pathnameRef.current = pathname;
   const configured = isSupabaseConfigured();
 
   const refresh = useCallback(async () => {
@@ -60,11 +63,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     let alive = true;
     const supabase = createBrowserSupabase();
-    refresh()
-      .catch(() => undefined)
-      .finally(() => {
-        if (alive) setReady(true);
-      });
+    // The confirmation page owns the auth lock while it exchanges the email code.
+    // A parallel getUser here queues behind that exchange and can stall the buttons.
+    if (pathnameRef.current === "/auth/callback" || pathnameRef.current === "/auth/confirmed") {
+      setReady(true);
+    } else {
+      refresh()
+        .catch(() => undefined)
+        .finally(() => {
+          if (alive) setReady(true);
+        });
+    }
     // Supabase holds the auth lock for the whole callback. Another getUser() inside it deadlocks every later button.
     const { data } = supabase.auth.onAuthStateChange((event) => {
       if (event === "INITIAL_SESSION") return;
