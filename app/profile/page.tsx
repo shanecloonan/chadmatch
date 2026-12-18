@@ -10,6 +10,7 @@ import { BellCurve } from "@/components/bell-curve";
 import { ScorePills, VerifiedBadge } from "@/components/scores";
 import { LocationButton, StatureFields } from "@/components/profile-fields";
 import { ExtraPhotos } from "@/components/extra-photos";
+import { AfterDarkSettings } from "@/components/after-dark-settings";
 import { Button, Field, Notice } from "@/components/ui";
 import { createBrowserSupabase } from "@/lib/supabase";
 import { cmToFeetInches, errorText, feetInchesToCm, formatDuration, formatScore, formatWhen } from "@/lib/format";
@@ -87,7 +88,8 @@ function ProfileScreen() {
 
   return (
     <AppShell title="Profile">
-      <form onSubmit={(event) => void save(event)} className="space-y-4 px-4 py-4">
+      <div className="space-y-4 px-4 py-4">
+      <form onSubmit={(event) => void save(event)} className="space-y-4">
         <div className="overflow-hidden rounded-[28px] bg-blush">
           <div className="relative">
             <Portrait path={profile?.avatar_path} alt={profile?.display_name || "You"} className="aspect-[3/4] w-full" />
@@ -134,6 +136,8 @@ function ProfileScreen() {
         {error ? <Notice>{error}</Notice> : null}
         {saved ? <Notice tone="ok">Profile saved.</Notice> : null}
         <Button type="submit" className="w-full" disabled={busy}>{busy ? "Saving" : "Save profile"}</Button>
+      </form>
+        <AfterDarkSettings />
         <section className="space-y-2">
           <h2 className="font-serif text-3xl">Scan history</h2>
           {scans.map((scan) => (
@@ -144,7 +148,7 @@ function ProfileScreen() {
           ))}
         </section>
         <Button type="button" variant="danger" className="w-full" onClick={() => { void signOut().then(() => router.replace("/")); }}>Sign out</Button>
-      </form>
+      </div>
     </AppShell>
   );
 }
