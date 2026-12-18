@@ -25,6 +25,50 @@ export function ScorePills({
   );
 }
 
+export function SwipeCountPill({
+  yes,
+  no,
+  visibility,
+  light = false,
+}: {
+  yes: number | null;
+  no: number | null;
+  visibility: ScoreVisibility | null;
+  light?: boolean;
+}) {
+  if (visibility !== "public" || yes == null || no == null) return null;
+  return (
+    <span className={light ? "chip chip-dark" : "chip chip-pink"} aria-label={`${yes} Yes, ${no} No`}>
+      {yes} Yes · {no} No
+    </span>
+  );
+}
+
+export function ScoreRow({
+  peoples,
+  votes,
+  visibility,
+  yes = null,
+  no = null,
+  mine = false,
+  light = false,
+}: {
+  peoples: number | null;
+  votes: number | null;
+  visibility: ScoreVisibility | null;
+  yes?: number | null;
+  no?: number | null;
+  mine?: boolean;
+  light?: boolean;
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <ScorePills peoples={peoples} votes={votes} visibility={visibility} mine={mine} light={light} />
+      <SwipeCountPill yes={yes} no={no} visibility={visibility} light={light} />
+    </div>
+  );
+}
+
 export function VerifiedBadge() {
   return (
     <span className="chip chip-pink">

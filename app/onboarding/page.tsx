@@ -120,8 +120,8 @@ function OnboardingForm() {
         <Field label="Bio" hint="Optional, short."><textarea value={bio} maxLength={280} onChange={(event) => setBio(event.target.value)} /></Field>
         <div className="grid gap-2">
           {([
-            ["public", "Public Score Pool", "Show your /10 and meet Public members."],
-            ["private", "Private Score Pool", "Hide your /10. It still powers Looksmatch with Private members."],
+            ["public", "Public Score Pool", "Show your /10 and meet Public members. Cards also show a public Yes / No count of likes and passes."],
+            ["private", "Private Score Pool", "Hide your /10 and Yes / No counts. Your rating still powers Looksmatch with Private members."],
           ] as const).map(([id, title, copy]) => (
             <button key={id} type="button" onClick={() => setPool(id)} className={`rounded-2xl p-3 text-left ${pool === id ? "bg-ink text-white" : "bg-blush"}`}>
               <strong>{title}</strong>

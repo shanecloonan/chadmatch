@@ -71,11 +71,11 @@ export default function HomePage() {
           <div className="pools pools-3">
             <article className="pool">
               <h3>Public</h3>
-              <p>Your People&apos;s Rating /10 is visible on your card, and you see everyone else&apos;s rating too.</p>
+              <p>Your People&apos;s Rating /10 is visible on your card, and you see everyone else&apos;s rating too. Public cards also show a public Yes / No count of how many people liked or passed.</p>
             </article>
             <article className="pool">
               <h3>Private</h3>
-              <p>Your rating stays hidden from other members. It is used only behind the scenes to keep your matches in your looksmatch band.</p>
+              <p>Your rating stays hidden from other members, and Yes / No counts stay hidden too. It is used only behind the scenes to keep your matches in your looksmatch band.</p>
             </article>
             <article className="pool">
               <h3>Symmetrical</h3>
