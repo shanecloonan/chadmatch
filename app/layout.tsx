@@ -1,0 +1,50 @@
+import type { Metadata, Viewport } from "next";
+import { Instrument_Serif, Plus_Jakarta_Sans } from "next/font/google";
+import { AuthProvider } from "@/components/auth-provider";
+import "./globals.css";
+
+const sans = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-jakarta" });
+const serif = Instrument_Serif({ subsets: ["latin"], weight: "400", style: ["normal", "italic"], variable: "--font-instrument" });
+
+export const metadata: Metadata = {
+  metadataBase: new URL("https://chadmatch.com"),
+  title: { default: "Chad Match", template: "%s · Chad Match" },
+  description:
+    "Chad Match is a live-scan dating app. A face scan out of 10, a People's Rating, and looksmatch within ±1.0. Men meet women. Public or Private pools, approximate distance, and a 7-day height and weight reality audit.",
+  applicationName: "Chad Match",
+  icons: {
+    icon: [{ url: "/chadmatch-logo.jpg", type: "image/jpeg" }],
+    apple: [{ url: "/chadmatch-logo.jpg" }],
+  },
+  openGraph: {
+    title: "Chad Match",
+    description: "A live face scan out of 10. Looksmatch with people who score next to you.",
+    url: "https://chadmatch.com/",
+    siteName: "Chad Match",
+    images: [{ url: "/chadmatch-logo.jpg", alt: "Chad Match" }],
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Chad Match",
+    description: "A live face scan out of 10. Looksmatch with people who score next to you.",
+    images: ["/chadmatch-logo.jpg"],
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#ffffff",
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en">
+      <body className={`${sans.variable} ${serif.variable} ${sans.className}`}>
+        <AuthProvider>{children}</AuthProvider>
+      </body>
+    </html>
+  );
+}
