@@ -1,13 +1,17 @@
 import type { Metadata } from "next";
 import { EmailConfirmation } from "@/components/email-confirmation";
 import { searchHasAuthError } from "@/lib/email-confirm";
+import { getServerSiteCopy } from "@/lib/site-copy-server";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Confirming email",
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getServerSiteCopy();
+  return {
+    title: t("auth.meta.confirming"),
+    robots: { index: false, follow: false },
+  };
+}
 
 export default async function AuthCallbackPage({
   searchParams,

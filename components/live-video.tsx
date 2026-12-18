@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Portrait } from "@/components/portrait";
 import { signedUrl } from "@/lib/storage";
+import { useSiteCopy } from "@/components/SiteCopyProvider";
 
 export function prepareInlineVideo(video: HTMLVideoElement) {
   video.muted = true;
@@ -26,6 +27,7 @@ export function LiveVideoPlayer({
   alt: string;
   className?: string;
 }) {
+  const { t } = useSiteCopy();
   const videoRef = useRef<HTMLVideoElement>(null);
   const press = useRef<{ x: number; y: number } | null>(null);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
@@ -87,7 +89,7 @@ export function LiveVideoPlayer({
       />
       <button
         type="button"
-        aria-label="Play or pause live video"
+        aria-label={t("nav.playPause")}
         className="absolute inset-0 z-10"
         onPointerDown={(event) => {
           press.current = { x: event.clientX, y: event.clientY };

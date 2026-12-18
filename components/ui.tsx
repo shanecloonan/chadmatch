@@ -1,4 +1,8 @@
+"use client";
+
 import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { Copy, Resolved } from "@/components/copy";
+import { useSiteCopy } from "@/components/SiteCopyProvider";
 
 export function Button({
   variant = "primary",
@@ -19,9 +23,9 @@ export function Field({
 }) {
   return (
     <label className="field">
-      <span>{label}</span>
+      <span><Resolved>{label}</Resolved></span>
       {children}
-      {hint ? <em className="text-xs not-italic text-muted">{hint}</em> : null}
+      {hint ? <em className="text-xs not-italic text-muted"><Resolved>{hint}</Resolved></em> : null}
     </label>
   );
 }
@@ -34,11 +38,12 @@ export function Notice({ children, tone = "error" }: { children: ReactNode; tone
   );
 }
 
-export function Loader({ label = "Loading" }: { label?: string }) {
+export function Loader({ label }: { label?: string }) {
+  const { t } = useSiteCopy();
   return (
     <div className="grid flex-1 place-items-center gap-3 p-8 text-center">
-      <img src="/chadmatch-logo.jpg" alt="Rating Match" className="h-16 w-16 rounded-full object-cover" />
-      <p className="text-sm text-muted">{label}</p>
+      <img src="/chadmatch-logo.jpg" alt={t("meta.logoAlt")} className="h-16 w-16 rounded-full object-cover" />
+      <p className="text-sm text-muted">{label ? <Resolved>{label}</Resolved> : <Copy k="nav.loading" />}</p>
     </div>
   );
 }
@@ -46,8 +51,8 @@ export function Loader({ label = "Loading" }: { label?: string }) {
 export function Empty({ title, body, action }: { title: string; body: string; action?: ReactNode }) {
   return (
     <div className="rounded-3xl bg-blush px-5 py-8 text-center">
-      <h2 className="font-serif text-3xl">{title}</h2>
-      <p className="mx-auto mt-2 max-w-xs text-sm leading-relaxed text-body">{body}</p>
+      <h2 className="font-serif text-3xl"><Resolved>{title}</Resolved></h2>
+      <p className="mx-auto mt-2 max-w-xs text-sm leading-relaxed text-body"><Resolved>{body}</Resolved></p>
       {action ? <div className="mt-4">{action}</div> : null}
     </div>
   );

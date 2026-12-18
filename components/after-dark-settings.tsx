@@ -5,7 +5,8 @@ import { Portrait } from "@/components/portrait";
 import { Button, Field, Notice } from "@/components/ui";
 import { useAuth } from "@/components/auth-provider";
 import { createBrowserSupabase } from "@/lib/supabase";
-import { errorText, formatScore } from "@/lib/format";
+import { formatScore } from "@/lib/format";
+import { Copy, Shown, useCopyText } from "@/components/copy";
 
 const TYPES: Record<string, string> = {
   "image/jpeg": "jpg",
@@ -23,6 +24,7 @@ type Draft = {
 
 export function AfterDarkSettings({ variant = "profile" }: { variant?: "profile" | "join" }) {
   const { profile, userId, refresh } = useAuth();
+  const { t, report } = useCopyText();
   const [alias, setAlias] = useState(profile?.after_dark_alias ?? "");
   const [headline, setHeadline] = useState(profile?.after_dark_headline ?? "");
   const [enabled, setEnabled] = useState(Boolean(profile?.after_dark_enabled));
@@ -66,7 +68,7 @@ export function AfterDarkSettings({ variant = "profile" }: { variant?: "profile"
         after_dark_photo_path: next.photoPath,
       }).eq("id", userId);
       if (updateError) {
-        setError(errorText(updateError));
+        setError(report(updateError));
         return false;
       }
       setAlias(trimmedAlias);
@@ -78,7 +80,7 @@ export function AfterDarkSettings({ variant = "profile" }: { variant?: "profile"
       await refresh();
       return true;
     } catch (cause) {
-      setError(errorText(cause));
+      setError(report(cause));
       return false;
     } finally {
       setBusy(false);
@@ -89,11 +91,11 @@ export function AfterDarkSettings({ variant = "profile" }: { variant?: "profile"
     if (!userId) return;
     const ext = TYPES[file.type];
     if (!ext) {
-      setError("Use a JPEG, PNG, or WebP.");
+      setError(t("dark.err.photoType"));
       return;
     }
     if (file.size > 5_000_000) {
-      setError("The vibe photo needs to be under 5 MB.");
+      setError(t("dark.err.photoSize"));
       return;
     }
     setBusy(true);
@@ -103,7 +105,7 @@ export function AfterDarkSettings({ variant = "profile" }: { variant?: "profile"
     try {
       const { error: uploadError } = await supabase.storage.from("cm-scans").upload(path, file, { contentType: file.type, upsert: false });
       if (uploadError) {
-        setError(errorText(uploadError));
+        setError(report(uploadError));
         return;
       }
       const previous = photoPath;
@@ -113,7 +115,7 @@ export function AfterDarkSettings({ variant = "profile" }: { variant?: "profile"
       }
       if (!ok) await supabase.storage.from("cm-scans").remove([path]);
     } catch (cause) {
-      setError(errorText(cause));
+      setError(report(cause));
     } finally {
       setBusy(false);
     }
@@ -125,17 +127,15 @@ export function AfterDarkSettings({ variant = "profile" }: { variant?: "profile"
     if (ok && previous) await createBrowserSupabase().storage.from("cm-scans").remove([previous]);
   }
 
-  const linkedCopy = variant === "join"
-    ? "Link my After Dark card on my main profile"
-    : "Show After Dark card button on my normal profile";
+  const linkedKey = variant === "join" ? "dark.settings.linkJoin" : "dark.settings.linkProfile";
 
   return (
     <section className="after-dark-panel space-y-4 rounded-[28px] bg-[#161317] p-4 text-white">
       <div>
-        <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-white/55">Non-explicit · SFW</p>
-        <h2 className="mt-1 font-serif text-3xl leading-none">After Dark / Casual Pool</h2>
-        <p className="mt-2 text-sm leading-relaxed text-white/75">A separate opt-in pool from your main dating deck. Casual vibe only — no explicit nudity. People&apos;s Rating /10 is the score. A current live video check is what lets other people see the card.</p>
-        {profile && profile.after_dark_vote_count > 0 ? <p className="mt-2 text-sm font-semibold">Your People&apos;s {formatScore(profile.after_dark_score) ?? "—"}/10 · {profile.after_dark_vote_count}</p> : null}
+        <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-white/55"><Copy k="dark.settings.kicker" /></p>
+        <h2 className="mt-1 font-serif text-3xl leading-none"><Copy k="dark.settings.title" /></h2>
+        <p className="mt-2 text-sm leading-relaxed text-white/75"><Copy k="dark.settings.body" /></p>
+        {profile && profile.after_dark_vote_count > 0 ? <p className="mt-2 text-sm font-semibold"><Copy k="dark.settings.score" vars={{ score: formatScore(profile.after_dark_score) ?? "—", count: profile.after_dark_vote_count }} /></p> : null}
       </div>
       {variant === "profile" ? (
         <button
@@ -144,21 +144,21 @@ export function AfterDarkSettings({ variant = "profile" }: { variant?: "profile"
           onClick={() => void persist(draft({ enabled: !enabled }))}
           className={`h-12 w-full rounded-full text-sm font-semibold ${enabled ? "bg-white text-ink" : "bg-white/10 text-white"}`}
         >
-          {enabled ? "In the casual pool" : "Opt in to After Dark"}
+          {enabled ? <Copy k="dark.settings.inPool" /> : <Copy k="dark.settings.optIn" />}
         </button>
       ) : null}
-      <Field label="Alias">
-        <input value={alias} maxLength={40} placeholder="Optional anonymous name" onChange={(event) => setAlias(event.target.value)} />
+      <Field label={t("dark.settings.alias")}>
+        <input value={alias} maxLength={40} placeholder={t("dark.settings.aliasPlaceholder")} onChange={(event) => setAlias(event.target.value)} />
       </Field>
-      <p className="-mt-2 text-xs text-white/55">Leave the alias blank and the pool uses a short anonymous tag.</p>
-      <Field label="Vibe headline">
-        <input value={headline} maxLength={140} placeholder="A short non-explicit line" onChange={(event) => setHeadline(event.target.value)} />
+      <p className="-mt-2 text-xs text-white/55"><Copy k="dark.settings.aliasHint" /></p>
+      <Field label={t("dark.settings.headline")}>
+        <input value={headline} maxLength={140} placeholder={t("dark.settings.headlinePlaceholder")} onChange={(event) => setHeadline(event.target.value)} />
       </Field>
       <div className="flex gap-3">
-        <Portrait path={photoPath} alt={alias || "After Dark"} className="h-36 w-28 shrink-0 rounded-2xl" />
+        <Portrait path={photoPath} alt={alias || t("dark.aliasFallback")} className="h-36 w-28 shrink-0 rounded-2xl" />
         <div className="flex min-w-0 flex-1 flex-col justify-center gap-2">
           <label className={`btn btn-soft ${busy ? "opacity-60" : ""}`}>
-            {photoPath ? "Replace vibe photo" : "Add vibe photo"}
+            {photoPath ? <Copy k="dark.settings.replacePhoto" /> : <Copy k="dark.settings.addPhoto" />}
             <input
               type="file"
               accept="image/jpeg,image/png,image/webp"
@@ -172,9 +172,9 @@ export function AfterDarkSettings({ variant = "profile" }: { variant?: "profile"
             />
           </label>
           {photoPath ? (
-            <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => void removePhoto()}>Remove photo</button>
+            <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => void removePhoto()}><Copy k="dark.settings.removePhoto" /></button>
           ) : null}
-          <p className="text-xs leading-relaxed text-white/55">Optional. Keep it non-explicit. Stored privately in your scan folder.</p>
+          <p className="text-xs leading-relaxed text-white/55"><Copy k="dark.settings.photoHint" /></p>
         </div>
       </div>
       <label className="flex items-start gap-3 rounded-2xl bg-white/10 px-3 py-3 text-sm">
@@ -189,17 +189,17 @@ export function AfterDarkSettings({ variant = "profile" }: { variant?: "profile"
             else setLinked(next);
           }}
         />
-        <span>{linkedCopy}</span>
+        <span><Copy k={linkedKey} /></span>
       </label>
-      {error ? <Notice>{error}</Notice> : null}
-      {saved ? <Notice tone="ok">{variant === "join" && enabled ? "You're in After Dark." : "After Dark card saved."}</Notice> : null}
+      {error ? <Notice><Shown text={error} /></Notice> : null}
+      {saved ? <Notice tone="ok">{variant === "join" && enabled ? <Copy k="dark.settings.joined" /> : <Copy k="dark.settings.saved" />}</Notice> : null}
       {variant === "join" ? (
         <Button type="button" className="w-full" disabled={busy} onClick={() => void persist(draft({ enabled: true }))}>
-          {busy ? "Saving" : "Join After Dark"}
+          {busy ? <Copy k="nav.saving" /> : <Copy k="dark.settings.join" />}
         </Button>
       ) : (
         <Button type="button" variant="ghost" className="w-full" disabled={busy} onClick={() => void persist(draft())}>
-          {busy ? "Saving" : "Save alias and headline"}
+          {busy ? <Copy k="nav.saving" /> : <Copy k="dark.settings.save" />}
         </Button>
       )}
     </section>

@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { LiveVideoPlayer } from "@/components/live-video";
 import { Portrait } from "@/components/portrait";
+import { Copy } from "@/components/copy";
+import { useSiteCopy } from "@/components/SiteCopyProvider";
 
 export function PhotoStack({
   avatarPath,
@@ -17,6 +19,7 @@ export function PhotoStack({
   alt: string;
   className?: string;
 }) {
+  const { t } = useSiteCopy();
   const extras = (extraPaths ?? []).filter(Boolean).slice(0, 3);
   const slides = [videoPath || avatarPath || "", ...extras];
   const slideKey = slides.join("|");
@@ -45,21 +48,21 @@ export function PhotoStack({
       ) : null}
       {current === 0 && videoPath ? (
         <span className={`pointer-events-none absolute left-3 z-10 rounded-full bg-black/55 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-white ${many ? "top-7" : "top-3"}`}>
-          Live video
+          <Copy k="nav.liveVideo" />
         </span>
       ) : null}
       {many ? (
         <>
           <button
             type="button"
-            aria-label="Previous photo"
+            aria-label={t("nav.previousPhoto")}
             className="absolute inset-y-0 left-0 z-20 w-1/3"
             onPointerDown={(event) => event.stopPropagation()}
             onClick={() => go(current - 1)}
           />
           <button
             type="button"
-            aria-label="Next photo"
+            aria-label={t("nav.nextPhoto")}
             className="absolute inset-y-0 right-0 z-20 w-1/3"
             onPointerDown={(event) => event.stopPropagation()}
             onClick={() => go(current + 1)}

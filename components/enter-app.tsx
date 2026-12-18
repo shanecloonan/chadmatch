@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { createBrowserSupabase, isSupabaseConfigured } from "@/lib/supabase";
 import { destination, normalizeProfile } from "@/lib/profile";
 import { PROFILE_COLUMNS, type Profile } from "@/lib/types";
+import { Copy } from "@/components/copy";
 
 export function EnterApp() {
   const [href, setHref] = useState<string | null>(null);
@@ -22,14 +23,14 @@ export function EnterApp() {
   if (href) {
     return (
       <div className="cta-row">
-        <a className="btn btn-primary cta" href={href}>Open App</a>
+        <a className="btn btn-primary cta" href={href}><Copy k="nav.openApp" /></a>
       </div>
     );
   }
   return (
     <div className="cta-row">
-      <a className="btn btn-primary cta" href="/auth?mode=signup">Sign Up</a>
-      <a className="btn btn-ghost cta" href="/auth?mode=signin">Sign In</a>
+      <a className="btn btn-primary cta" href="/auth?mode=signup"><Copy k="nav.signUp" /></a>
+      <a className="btn btn-ghost cta" href="/auth?mode=signin"><Copy k="nav.signIn" /></a>
     </div>
   );
 }
