@@ -1,7 +1,27 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
+// Next.js 16 renamed middleware.ts to proxy.ts. A middleware.ts file next to
+// this one fails the build. Confirmation routes stay public: no auth redirect,
+// and no cookie refresh that could race the PKCE code verifier.
+function isPublicConfirmationPath(pathname: string) {
+  const path = pathname.length > 1 && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
+  return path === "/auth/callback" || path === "/auth/confirmed";
+}
+
+function withDocumentHeaders(response: NextResponse, accept: string | null) {
+  response.headers.set("Permissions-Policy", "camera=(self), microphone=(), geolocation=(self)");
+  if ((accept ?? "").includes("text/html")) {
+    response.headers.set("Cache-Control", "private, no-cache, no-store, must-revalidate");
+  }
+  return response;
+}
+
 export async function proxy(request: NextRequest) {
+  if (isPublicConfirmationPath(request.nextUrl.pathname)) {
+    return withDocumentHeaders(NextResponse.next(), request.headers.get("accept"));
+  }
+
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !key) return NextResponse.next();
@@ -21,12 +41,7 @@ export async function proxy(request: NextRequest) {
   });
 
   await supabase.auth.getUser();
-  response.headers.set("Permissions-Policy", "camera=(self), microphone=(), geolocation=(self)");
-  const accept = request.headers.get("accept") ?? "";
-  if (accept.includes("text/html")) {
-    response.headers.set("Cache-Control", "private, no-cache, no-store, must-revalidate");
-  }
-  return response;
+  return withDocumentHeaders(response, request.headers.get("accept"));
 }
 
 export const config = {

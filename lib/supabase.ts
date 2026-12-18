@@ -19,6 +19,14 @@ export function createBrowserSupabase() {
   browser = createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL || PLACEHOLDER_URL,
     supabaseKey() || PLACEHOLDER_KEY,
+    {
+      auth: {
+        // /auth/callback reads the email link itself, including hash tokens.
+        // Auto-detection would consume a PKCE code before that page can tell a
+        // missing verifier (Mail's in-app browser) from an expired link.
+        detectSessionInUrl: false,
+      },
+    },
   );
   return browser;
 }
