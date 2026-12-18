@@ -20,22 +20,22 @@ export async function generateMetadata(): Promise<Metadata> {
     description,
     applicationName: title,
     icons: {
-      icon: [{ url: "/chadmatch-logo.jpg", type: "image/jpeg" }],
-      apple: [{ url: "/chadmatch-logo.jpg" }],
+      icon: [{ url: "/x10-logo.jpg", type: "image/jpeg" }],
+      apple: [{ url: "/x10-logo.jpg" }],
     },
     openGraph: {
       title: socialTitle,
       description: socialDescription,
       url: "https://ratingmatch.com/",
       siteName: title,
-      images: [{ url: "/chadmatch-logo.jpg", alt: t("meta.logoAlt") }],
+      images: [{ url: "/x10-logo.jpg", alt: t("meta.logoAlt") }],
       type: "website",
     },
     twitter: {
       card: "summary_large_image",
       title: socialTitle,
       description: socialDescription,
-      images: ["/chadmatch-logo.jpg"],
+      images: ["/x10-logo.jpg"],
     },
   };
 }
