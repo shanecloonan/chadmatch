@@ -9,6 +9,7 @@ import { Portrait } from "@/components/portrait";
 import { BellCurve } from "@/components/bell-curve";
 import { ScorePills, VerifiedBadge } from "@/components/scores";
 import { LocationButton, StatureFields } from "@/components/profile-fields";
+import { ExtraPhotos } from "@/components/extra-photos";
 import { Button, Field, Notice } from "@/components/ui";
 import { createBrowserSupabase } from "@/lib/supabase";
 import { cmToFeetInches, errorText, feetInchesToCm, formatDuration, formatScore, formatWhen } from "@/lib/format";
@@ -88,7 +89,11 @@ function ProfileScreen() {
     <AppShell title="Profile">
       <form onSubmit={(event) => void save(event)} className="space-y-4 px-4 py-4">
         <div className="overflow-hidden rounded-[28px] bg-blush">
-          <Portrait path={profile?.avatar_path} alt={profile?.display_name || "You"} className="aspect-[3/4] w-full" />
+          <div className="relative">
+            <Portrait path={profile?.avatar_path} alt={profile?.display_name || "You"} className="aspect-[3/4] w-full" />
+            <p className="absolute left-3 top-3 rounded-full bg-white/90 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em]">Live Scan · Card #1 · Locked</p>
+          </div>
+          {profile?.scan_verified ? <ExtraPhotos /> : null}
           <div className="space-y-2 p-4">
             <VerifiedBadge />
             <h1 className="font-serif text-4xl">{profile?.display_name}</h1>

@@ -17,7 +17,7 @@ export default function HomePage() {
         <div className="wrap">
           <p className="kicker"><i aria-hidden="true" /> The face scan</p>
           <h2 id="scan-title">Scored out of 10.</h2>
-          <p className="lede">Anyone who passes a real-time live scan is in. There is no percentile gate and no curated photo. The portrait is the scan itself.</p>
+          <p className="lede">The live face scan is always the first card people see, and after scanning you can optionally add up to 3 extra photos to your profile.</p>
           <p className="lede">Men meet women, women meet men. Matching stays male-female so the product stays simple and clear: no preference menu, no extra onboarding, and nothing extra on screen. Men are matched with women, and women with men, in one scoring pool. The limit is a design choice. It is not a judgment on anyone’s lifestyle.</p>
           <div className="grid-2">
             <figure className="card overflow-hidden">
@@ -38,7 +38,7 @@ export default function HomePage() {
               <ul className="claims">
                 <li>The scan uses MediaPipe&apos;s 478 landmarks plus blendshapes: a blink and gentle head turns confirm a real person. No government ID.</li>
                 <li>Skin clarity samples the cheek and forehead for evenness, normalized for lighting. It does not score skin color.</li>
-                <li>Portraits expire in 30 days. Re-scan to stay visible. Uploaded photos are not accepted.</li>
+                <li>The live scan expires in 30 days. Re-scan to stay on the first card. Up to 3 extra photos can follow it.</li>
                 <li>People&apos;s Rating is a separate crowd /10. It sits beside the scan and, after enough votes, blends into Looksmatch.</li>
               </ul>
               <div className="weights">
@@ -69,7 +69,7 @@ export default function HomePage() {
           <h2 id="modes-title">Four ways through the same pool.</h2>
           <div className="modes">
             <article className="mode"><p className="text-xs font-bold uppercase tracking-[0.14em] text-muted">01 · Looksmatch</p><h3>Auto-Match</h3><p>A blended score — face scan, ramping to 60% People&apos;s Rating at 10 votes — pairs you with nearby, opposite-gender members inside ±1.0 points. Widen it to ±2.0 if you want.</p></article>
-            <article className="mode"><p className="text-xs font-bold uppercase tracking-[0.14em] text-muted">02 · The deck</p><h3>Classic Swipe</h3><p>Pass or like a live-scan portrait. Distance shows in approximate miles. A mutual like opens the chat.</p></article>
+            <article className="mode"><p className="text-xs font-bold uppercase tracking-[0.14em] text-muted">02 · The deck</p><h3>Classic Swipe</h3><p>Pass or like. The live scan is the first photo, followed by up to 3 extras. Distance shows in approximate miles. A mutual like opens the chat.</p></article>
             <article className="mode"><p className="text-xs font-bold uppercase tracking-[0.14em] text-muted">03 · Weekly</p><h3>Tier Drops</h3><p>Thursday 8:00 p.m., a short list. Twelve hours to lock in. Both people have to lock before Friday 8:00 a.m.</p></article>
           </div>
           <div className="modes mt-4">
@@ -105,7 +105,7 @@ export default function HomePage() {
           <h2 id="safety-title">Close enough to meet. Never exact.</h2>
           <div className="safety-grid">
             <article className="safety"><h3>Offset pins</h3><p>Browser location is shifted by about 0.6 to 1.4 miles before it is saved. Raw GPS is never stored. Distances use a 2-mile floor, and globe pins are rounded to 0.1°.</p></article>
-            <article className="safety"><h3>Live liveness</h3><p>The camera checks a real face with a blink and small head turns. Scans refresh every 30 days. There is no ID upload and no gallery portrait.</p></article>
+            <article className="safety"><h3>Live liveness</h3><p>The camera checks a real face with a blink and small head turns. That live scan is always the first photo, and it refreshes every 30 days. There is no ID upload. Up to 3 extra photos are optional.</p></article>
             <article className="safety"><h3>Symmetrical pools</h3><p>Public stays with Public. Private stays with Private. Hidden scores are masked in the database, not just in the interface.</p></article>
           </div>
         </div>
