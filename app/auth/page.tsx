@@ -1,17 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import Link from "next/link";
 import { createBrowserSupabase, isSupabaseConfigured } from "@/lib/supabase";
 import { destination, normalizeProfile } from "@/lib/profile";
+import { hardNavigate } from "@/lib/navigate";
 import { PROFILE_COLUMNS, type Profile } from "@/lib/types";
 import { errorText } from "@/lib/format";
 import { Frame } from "@/components/app-shell";
 import { Button, Field, Notice } from "@/components/ui";
 
 export default function AuthPage() {
-  const router = useRouter();
   const [tab, setTab] = useState<"signup" | "signin">("signup");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -26,10 +24,15 @@ export default function AuthPage() {
 
   async function routeNext() {
     const supabase = createBrowserSupabase();
-    const { data } = await supabase.auth.getUser();
-    if (!data.user) return;
-    const { data: row } = await supabase.from("cm_profiles").select(PROFILE_COLUMNS).eq("id", data.user.id).maybeSingle();
-    router.replace(destination(row ? normalizeProfile(row as Profile) : null));
+    const { data, error: userError } = await supabase.auth.getUser();
+    if (userError) throw userError;
+    if (!data.user) {
+      setError("Signed in, but the session was not saved. Tap the button again.");
+      return;
+    }
+    const { data: row, error: profileError } = await supabase.from("cm_profiles").select(PROFILE_COLUMNS).eq("id", data.user.id).maybeSingle();
+    if (profileError) throw profileError;
+    hardNavigate(destination(row ? normalizeProfile(row as Profile) : null));
   }
 
   async function submit(event: React.FormEvent) {
@@ -49,35 +52,38 @@ export default function AuthPage() {
       return;
     }
     setBusy(true);
-    const supabase = createBrowserSupabase();
-    if (tab === "signup") {
-      const { data, error: signError } = await supabase.auth.signUp({ email: email.trim(), password });
-      setBusy(false);
-      if (signError) {
-        setError(errorText(signError));
-        return;
-      }
-      if (!data.session) {
-        setInfo("Check your email to confirm the account, then sign in.");
-        setTab("signin");
-        return;
+    try {
+      const supabase = createBrowserSupabase();
+      if (tab === "signup") {
+        const { data, error: signError } = await supabase.auth.signUp({ email: email.trim(), password });
+        if (signError) {
+          setError(errorText(signError));
+          return;
+        }
+        if (!data.session) {
+          setInfo("Check your email to confirm the account, then sign in.");
+          setTab("signin");
+          return;
+        }
+      } else {
+        const { error: signError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+        if (signError) {
+          setError(errorText(signError));
+          return;
+        }
       }
       await routeNext();
-      return;
+    } catch (cause) {
+      setError(errorText(cause));
+    } finally {
+      setBusy(false);
     }
-    const { error: signError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-    setBusy(false);
-    if (signError) {
-      setError(errorText(signError));
-      return;
-    }
-    await routeNext();
   }
 
   return (
     <Frame>
       <form onSubmit={(event) => void submit(event)} className="flex min-h-full flex-col px-5 py-8">
-        <Link href="/" className="mx-auto"><img src="/chadmatch-logo.jpg" alt="Chad Match" className="h-20 w-20 rounded-full object-cover" /></Link>
+        <a href="/" className="mx-auto"><img src="/chadmatch-logo.jpg" alt="Chad Match" className="h-20 w-20 rounded-full object-cover" /></a>
         <h1 className="mt-4 text-center font-serif text-5xl">Welcome in.</h1>
         <p className="mt-2 text-center text-sm text-body">Men meet women. A live scan comes right after your profile.</p>
         <div className="mt-6 grid grid-cols-2 rounded-full bg-blush p-1">

@@ -1,9 +1,10 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { createBrowserSupabase, isSupabaseConfigured } from "@/lib/supabase";
 import { destination, isAdmitted, normalizeProfile, profileComplete } from "@/lib/profile";
+import { hardNavigate } from "@/lib/navigate";
 import { PROFILE_COLUMNS, type Profile } from "@/lib/types";
 import { Loader } from "@/components/ui";
 
@@ -31,7 +32,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const refresh = useCallback(async () => {
     if (!isSupabaseConfigured()) return null;
     const supabase = createBrowserSupabase();
-    const { data: userData } = await supabase.auth.getUser();
+    const { data: userData, error: userError } = await supabase.auth.getUser();
+    if (userError) throw userError;
     const user = userData.user;
     if (!user) {
       setUserId(null);
@@ -42,7 +44,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     setUserId(user.id);
     setEmail(user.email ?? null);
-    const { data } = await supabase.from("cm_profiles").select(PROFILE_COLUMNS).eq("id", user.id).maybeSingle();
+    const { data, error: profileError } = await supabase.from("cm_profiles").select(PROFILE_COLUMNS).eq("id", user.id).maybeSingle();
+    if (profileError) throw profileError;
     const next = data ? normalizeProfile(data as Profile) : null;
     setProfile(next);
     const { count } = await supabase.from("cm_matches").select("id", { count: "exact", head: true }).eq("status", "active");
@@ -57,11 +60,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     let alive = true;
     const supabase = createBrowserSupabase();
-    refresh().finally(() => {
-      if (alive) setReady(true);
-    });
-    const { data } = supabase.auth.onAuthStateChange(() => {
-      void refresh();
+    refresh()
+      .catch(() => undefined)
+      .finally(() => {
+        if (alive) setReady(true);
+      });
+    // Supabase holds the auth lock for the whole callback. Another getUser() inside it deadlocks every later button.
+    const { data } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "INITIAL_SESSION") return;
+      window.setTimeout(() => {
+        void refresh().catch(() => undefined);
+      }, 0);
     });
     return () => {
       alive = false;
@@ -111,10 +120,10 @@ export function useAuth() {
 
 export function RequireSession({ children }: { children: React.ReactNode }) {
   const auth = useAuth();
-  const router = useRouter();
+  const pathname = usePathname();
   useEffect(() => {
-    if (auth.ready && auth.configured && !auth.userId) router.replace("/auth");
-  }, [auth.ready, auth.configured, auth.userId, router]);
+    if (auth.ready && auth.configured && !auth.userId && pathname !== "/auth") hardNavigate("/auth");
+  }, [auth.ready, auth.configured, auth.userId, pathname]);
   if (!auth.ready) return <Loader />;
   if (!auth.configured) return <Loader label="Supabase is not configured" />;
   if (!auth.userId) return <Loader label="Taking you to sign in" />;
@@ -123,20 +132,21 @@ export function RequireSession({ children }: { children: React.ReactNode }) {
 
 export function RequireProfile({ children, admitted = false }: { children: React.ReactNode; admitted?: boolean }) {
   const auth = useAuth();
-  const router = useRouter();
+  const pathname = usePathname();
   useEffect(() => {
     if (!auth.ready || !auth.configured) return;
     if (!auth.userId) {
-      router.replace("/auth");
+      if (pathname !== "/auth") hardNavigate("/auth");
       return;
     }
     if (!profileComplete(auth.profile)) {
-      router.replace("/onboarding");
+      if (pathname !== "/onboarding") hardNavigate("/onboarding");
       return;
     }
-    if (admitted && !isAdmitted(auth.profile)) router.replace("/scan");
-  }, [admitted, auth, router]);
+    if (admitted && !isAdmitted(auth.profile) && pathname !== "/scan") hardNavigate("/scan");
+  }, [admitted, auth, pathname]);
 
+  if (!auth.configured) return <Loader label="Supabase is not configured" />;
   if (!auth.ready || !auth.userId || !profileComplete(auth.profile)) return <Loader />;
   if (admitted && !isAdmitted(auth.profile)) return <Loader label="A current live scan opens Discover" />;
   return children;

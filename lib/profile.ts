@@ -1,5 +1,5 @@
 import { num } from "@/lib/format";
-import type { DiscoverProfile, Profile } from "@/lib/types";
+import type { AfterDarkMatch, AfterDarkProfile, DiscoverProfile, Gender, Profile } from "@/lib/types";
 
 export function normalizeProfile(row: Profile): Profile {
   return {
@@ -13,6 +13,13 @@ export function normalizeProfile(row: Profile): Profile {
     weight_lbs: row.weight_lbs == null ? null : Number(row.weight_lbs),
     height_cm: row.height_cm == null ? null : Number(row.height_cm),
     extra_photo_paths: Array.isArray(row.extra_photo_paths) ? row.extra_photo_paths.slice(0, 3) : [],
+    after_dark_enabled: Boolean(row.after_dark_enabled),
+    after_dark_linked: Boolean(row.after_dark_linked),
+    after_dark_alias: row.after_dark_alias?.trim() || null,
+    after_dark_headline: row.after_dark_headline?.trim() || null,
+    after_dark_photo_path: row.after_dark_photo_path || null,
+    after_dark_score: num(row.after_dark_score),
+    after_dark_vote_count: Number(row.after_dark_vote_count ?? 0),
   };
 }
 
@@ -35,6 +42,63 @@ export function normalizeDiscover(row: DiscoverProfile): DiscoverProfile {
     weight_accurate: Number(row.weight_accurate ?? 0),
     weight_heavier: Number(row.weight_heavier ?? 0),
     weight_lighter: Number(row.weight_lighter ?? 0),
+    after_dark_linked: Boolean(row.after_dark_linked),
+    after_dark_alias: row.after_dark_alias?.trim() || null,
+    after_dark_headline: row.after_dark_headline?.trim() || null,
+    after_dark_photo_path: row.after_dark_photo_path || null,
+    after_dark_score: num(row.after_dark_score),
+    after_dark_vote_count: row.after_dark_vote_count == null ? null : Number(row.after_dark_vote_count),
+  };
+}
+
+function asGender(value: string | null | undefined): Gender | null {
+  return value === "man" || value === "woman" ? value : null;
+}
+
+export function normalizeAfterDarkProfile(row: AfterDarkProfile): AfterDarkProfile {
+  return {
+    ...row,
+    gender: asGender(row.gender),
+    alias: row.alias?.trim() || null,
+    after_dark_headline: row.after_dark_headline?.trim() || null,
+    after_dark_photo_path: row.after_dark_photo_path || null,
+    after_dark_score: num(row.after_dark_score),
+    after_dark_vote_count: row.after_dark_vote_count == null ? null : Number(row.after_dark_vote_count),
+    my_vote: num(row.my_vote),
+    distance_miles: row.distance_miles == null ? null : Number(row.distance_miles),
+    birth_year: row.birth_year == null ? null : Number(row.birth_year),
+  };
+}
+
+export function normalizeAfterDarkMatch(row: AfterDarkMatch): AfterDarkMatch {
+  return {
+    ...normalizeAfterDarkProfile({
+      id: row.partner_id,
+      alias: row.alias,
+      gender: row.gender,
+      birth_year: row.birth_year,
+      city: row.city,
+      region: row.region,
+      after_dark_headline: row.after_dark_headline,
+      after_dark_photo_path: row.after_dark_photo_path,
+      after_dark_score: row.after_dark_score,
+      after_dark_vote_count: row.after_dark_vote_count,
+      my_vote: null,
+      distance_miles: row.distance_miles,
+    }),
+    match_id: row.match_id,
+    partner_id: row.partner_id,
+    created_at: row.created_at,
+    my_revealed: Boolean(row.my_revealed),
+    their_revealed: Boolean(row.their_revealed),
+    both_revealed: Boolean(row.both_revealed),
+    revealed_display_name: row.both_revealed ? row.revealed_display_name : null,
+    revealed_avatar_path: row.both_revealed ? row.revealed_avatar_path : null,
+    revealed_bio: row.both_revealed ? row.revealed_bio : null,
+    revealed_height_cm: row.both_revealed && row.revealed_height_cm != null ? Number(row.revealed_height_cm) : null,
+    revealed_weight_lbs: row.both_revealed && row.revealed_weight_lbs != null ? Number(row.revealed_weight_lbs) : null,
+    revealed_latest_score: row.both_revealed ? num(row.revealed_latest_score) : null,
+    revealed_peoples_score: row.both_revealed ? num(row.revealed_peoples_score) : null,
   };
 }
 

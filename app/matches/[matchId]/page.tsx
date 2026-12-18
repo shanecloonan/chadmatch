@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
+import { hardNavigate } from "@/lib/navigate";
 import { ChevronLeft, Heart, ImagePlus, Reply } from "lucide-react";
 import { RequireProfile, useAuth } from "@/components/auth-provider";
 import { AppShell } from "@/components/app-shell";
@@ -18,7 +19,6 @@ import type { DiscoverProfile, MatchRow, MessageRow, ReactionRow, RealityAudit }
 function ChatScreen() {
   const params = useParams<{ matchId: string }>();
   const matchId = params.matchId;
-  const router = useRouter();
   const { userId } = useAuth();
   const [match, setMatch] = useState<MatchRow | null>(null);
   const [person, setPerson] = useState<DiscoverProfile | null>(null);
@@ -39,35 +39,52 @@ function ChatScreen() {
   const lastTap = useRef(0);
 
   const load = useCallback(async () => {
-    if (!userId || !matchId) return;
-    const supabase = createBrowserSupabase();
-    const [{ data: matchRow }, { data: related }, { data: messageRows }, { data: auditRow }] = await Promise.all([
-      supabase.from("cm_matches").select("id, user_a, user_b, mode, score_delta, status, created_at").eq("id", matchId).maybeSingle(),
-      supabase.rpc("cm_get_related_profiles"),
-      supabase.from("cm_messages").select("id, match_id, sender_id, body, image_path, reply_to_id, created_at").eq("match_id", matchId).order("created_at"),
-      supabase.from("cm_reality_audits").select("id, match_id, reviewer_id, subject_id, height_check, weight_check, created_at").eq("match_id", matchId).eq("reviewer_id", userId).maybeSingle(),
-    ]);
-    const current = matchRow as MatchRow | null;
-    setMatch(current);
-    if (!current || current.status !== "active") return;
-    const otherId = current.user_a === userId ? current.user_b : current.user_a;
-    const other = ((related ?? []) as DiscoverProfile[]).map(normalizeDiscover).find((item) => item.id === otherId) ?? null;
-    setPerson(other);
-    const list = (messageRows ?? []) as MessageRow[];
-    setMessages(list);
-    setAudit((auditRow as RealityAudit | null) ?? null);
-    const ids = list.map((item) => item.id);
-    if (ids.length) {
-      const { data: hearts } = await supabase.from("cm_message_reactions").select("id, message_id, user_id, emoji, created_at").in("message_id", ids);
-      setReactions((hearts ?? []) as ReactionRow[]);
-    } else setReactions([]);
-    const nextImages: Record<string, string> = {};
-    await Promise.all(list.filter((item) => item.image_path).map(async (item) => {
-      const url = await signedUrl("cm-chat-media", item.image_path);
-      if (url && item.image_path) nextImages[item.image_path] = url;
-    }));
-    setImages(nextImages);
-    setLoaded(true);
+    if (!userId || !matchId) {
+      setLoaded(true);
+      return;
+    }
+    try {
+      const supabase = createBrowserSupabase();
+      const [{ data: matchRow, error: matchError }, { data: related, error: relatedError }, { data: messageRows, error: messageError }, { data: auditRow, error: auditError }] = await Promise.all([
+        supabase.from("cm_matches").select("id, user_a, user_b, mode, score_delta, status, created_at").eq("id", matchId).maybeSingle(),
+        supabase.rpc("cm_get_related_profiles"),
+        supabase.from("cm_messages").select("id, match_id, sender_id, body, image_path, reply_to_id, created_at").eq("match_id", matchId).order("created_at"),
+        supabase.from("cm_reality_audits").select("id, match_id, reviewer_id, subject_id, height_check, weight_check, created_at").eq("match_id", matchId).eq("reviewer_id", userId).maybeSingle(),
+      ]);
+      if (matchError || relatedError || messageError || auditError) {
+        setError(errorText(matchError || relatedError || messageError || auditError));
+        return;
+      }
+      const current = matchRow as MatchRow | null;
+      setMatch(current);
+      if (!current || current.status !== "active") return;
+      const otherId = current.user_a === userId ? current.user_b : current.user_a;
+      const other = ((related ?? []) as DiscoverProfile[]).map(normalizeDiscover).find((item) => item.id === otherId) ?? null;
+      setPerson(other);
+      const list = (messageRows ?? []) as MessageRow[];
+      setMessages(list);
+      setAudit((auditRow as RealityAudit | null) ?? null);
+      const ids = list.map((item) => item.id);
+      if (ids.length) {
+        const { data: hearts, error: heartError } = await supabase.from("cm_message_reactions").select("id, message_id, user_id, emoji, created_at").in("message_id", ids);
+        if (heartError) {
+          setError(errorText(heartError));
+          return;
+        }
+        setReactions((hearts ?? []) as ReactionRow[]);
+      } else setReactions([]);
+      const nextImages: Record<string, string> = {};
+      await Promise.all(list.filter((item) => item.image_path).map(async (item) => {
+        const url = await signedUrl("cm-chat-media", item.image_path);
+        if (url && item.image_path) nextImages[item.image_path] = url;
+      }));
+      setImages(nextImages);
+      setError(null);
+    } catch (cause) {
+      setError(errorText(cause));
+    } finally {
+      setLoaded(true);
+    }
   }, [matchId, userId]);
 
   useEffect(() => { void load(); }, [load]);
@@ -88,82 +105,124 @@ function ChatScreen() {
   }, [messages.length]);
 
   async function send(file?: File) {
-    if (!userId || !matchId) return;
+    if (!userId || !matchId || busy) return;
     const text = body.trim();
     if (!text && !file) return;
     setBusy(true);
     setError(null);
-    const supabase = createBrowserSupabase();
-    let imagePath: string | null = null;
-    if (file) {
-      if (file.size > 10 * 1024 * 1024) {
-        setError("Photos need to be under 10 MB.");
-        setBusy(false);
+    try {
+      const supabase = createBrowserSupabase();
+      let imagePath: string | null = null;
+      if (file) {
+        if (file.size > 10 * 1024 * 1024) {
+          setError("Photos need to be under 10 MB.");
+          return;
+        }
+        const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : file.type === "image/gif" ? "gif" : file.type.includes("heic") ? "heic" : "jpg";
+        imagePath = `${matchId}/${userId}/${crypto.randomUUID()}.${ext}`;
+        const { error: uploadError } = await supabase.storage.from("cm-chat-media").upload(imagePath, file, { contentType: file.type || "image/jpeg" });
+        if (uploadError) {
+          setError(errorText(uploadError));
+          return;
+        }
+      }
+      const { error: insertError } = await supabase.from("cm_messages").insert({
+        match_id: matchId,
+        sender_id: userId,
+        body: text || null,
+        image_path: imagePath,
+        reply_to_id: reply?.id ?? null,
+      });
+      if (insertError) {
+        setError(errorText(insertError));
         return;
       }
-      const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : file.type === "image/gif" ? "gif" : file.type.includes("heic") ? "heic" : "jpg";
-      imagePath = `${matchId}/${userId}/${crypto.randomUUID()}.${ext}`;
-      const { error: uploadError } = await supabase.storage.from("cm-chat-media").upload(imagePath, file, { contentType: file.type || "image/jpeg" });
-      if (uploadError) {
-        setError(errorText(uploadError));
-        setBusy(false);
-        return;
-      }
+      setBody("");
+      setReply(null);
+      await load();
+    } catch (cause) {
+      setError(errorText(cause));
+    } finally {
+      setBusy(false);
     }
-    const { error: insertError } = await supabase.from("cm_messages").insert({
-      match_id: matchId,
-      sender_id: userId,
-      body: text || null,
-      image_path: imagePath,
-      reply_to_id: reply?.id ?? null,
-    });
-    setBusy(false);
-    if (insertError) {
-      setError(errorText(insertError));
-      return;
-    }
-    setBody("");
-    setReply(null);
-    await load();
   }
 
   async function toggleHeart(messageId: string) {
     if (!userId) return;
-    const supabase = createBrowserSupabase();
-    const mine = reactions.find((item) => item.message_id === messageId && item.user_id === userId && item.emoji === "heart");
-    if (mine) await supabase.from("cm_message_reactions").delete().eq("id", mine.id);
-    else await supabase.from("cm_message_reactions").insert({ message_id: messageId, user_id: userId, emoji: "heart" });
-    await load();
+    try {
+      const supabase = createBrowserSupabase();
+      const mine = reactions.find((item) => item.message_id === messageId && item.user_id === userId && item.emoji === "heart");
+      if (mine) {
+        const { error: deleteError } = await supabase.from("cm_message_reactions").delete().eq("id", mine.id);
+        if (deleteError) {
+          setError(errorText(deleteError));
+          return;
+        }
+      } else {
+        const { error: insertError } = await supabase.from("cm_message_reactions").insert({ message_id: messageId, user_id: userId, emoji: "heart" });
+        if (insertError) {
+          setError(errorText(insertError));
+          return;
+        }
+      }
+      await load();
+    } catch (cause) {
+      setError(errorText(cause));
+    }
   }
 
   async function unmatch() {
-    if (!matchId) return;
-    await createBrowserSupabase().from("cm_matches").update({ status: "unmatched" }).eq("id", matchId);
-    router.replace("/matches");
+    if (!matchId || busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const { error: updateError } = await createBrowserSupabase().from("cm_matches").update({ status: "unmatched" }).eq("id", matchId);
+      if (updateError) {
+        setError(errorText(updateError));
+        return;
+      }
+      hardNavigate("/matches");
+    } catch (cause) {
+      setError(errorText(cause));
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function submitAudit() {
     setBusy(true);
     setError(null);
-    const { error: auditError } = await createBrowserSupabase().rpc("cm_submit_reality_audit", {
-      p_match_id: matchId,
-      p_height_check: heightCheck,
-      p_weight_check: weightCheck,
-    });
-    setBusy(false);
-    if (auditError) {
-      setError(errorText(auditError));
-      return;
+    try {
+      const { error: auditError } = await createBrowserSupabase().rpc("cm_submit_reality_audit", {
+        p_match_id: matchId,
+        p_height_check: heightCheck,
+        p_weight_check: weightCheck,
+      });
+      if (auditError) {
+        setError(errorText(auditError));
+        return;
+      }
+      setAuditOpen(false);
+      await load();
+    } catch (cause) {
+      setError(errorText(cause));
+    } finally {
+      setBusy(false);
     }
-    setAuditOpen(false);
-    await load();
   }
 
   if (!loaded) {
     return <AppShell title="Match"><p className="p-4 text-sm text-muted">Opening chat…</p></AppShell>;
   }
   if (!match || match.status !== "active") {
-    return <AppShell title="Match"><div className="p-4"><Notice>This match is not available.</Notice></div></AppShell>;
+    return (
+      <AppShell title="Match">
+        <div className="space-y-3 p-4">
+          <Notice>{error ?? "This match is not available."}</Notice>
+          <Button type="button" onClick={() => { setLoaded(false); void load(); }}>Try again</Button>
+        </div>
+      </AppShell>
+    );
   }
 
   const unlock = auditUnlock(match.created_at);
@@ -177,7 +236,7 @@ function ChatScreen() {
       <div className="flex h-full flex-col">
         <div className="space-y-2 border-b border-black/5 px-4 py-3">
           <div className="flex items-center gap-3">
-            <button type="button" aria-label="Back" onClick={() => router.push("/matches")}><ChevronLeft /></button>
+            <a href="/matches" aria-label="Back"><ChevronLeft /></a>
             <Portrait path={person?.avatar_path} alt="" className="h-12 w-12 rounded-full" />
             <div className="min-w-0 flex-1">
               <p className="truncate font-serif text-2xl leading-none">{person?.display_name}</p>

@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://chadmatch.com"),
   title: { default: "Chad Match", template: "%s · Chad Match" },
   description:
-    "Chad Match is a live-scan dating app. A face scan out of 10, a People's Rating, and looksmatch within ±1.0. Men meet women. Public or Private pools, approximate distance, and a 7-day height and weight reality audit.",
+    "Chad Match is a live-scan dating app. A face scan out of 10, a People's Rating, and looksmatch within ±1.0. Men meet women. Public or Private pools, approximate distance, a 7-day height and weight reality audit, and an opt-in non-explicit After Dark pool.",
   applicationName: "Chad Match",
   icons: {
     icon: [{ url: "/chadmatch-logo.jpg", type: "image/jpeg" }],
@@ -31,6 +31,8 @@ export const metadata: Metadata = {
     images: ["/chadmatch-logo.jpg"],
   },
 };
+
+export const dynamic = "force-dynamic";
 
 export const viewport: Viewport = {
   themeColor: "#ffffff",

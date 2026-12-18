@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import { RequireSession, useAuth } from "@/components/auth-provider";
+import { hardNavigate } from "@/lib/navigate";
 import { Frame } from "@/components/app-shell";
 import { LocationButton, StatureFields } from "@/components/profile-fields";
 import { Button, Field, Notice } from "@/components/ui";
@@ -14,7 +14,6 @@ const yearNow = new Date().getFullYear();
 
 function OnboardingForm() {
   const { profile, userId, refresh } = useAuth();
-  const router = useRouter();
   const initial = cmToFeetInches(profile?.height_cm);
   const [name, setName] = useState(profile?.display_name ?? "");
   const [gender, setGender] = useState<Gender | "">(profile?.gender ?? "");
@@ -52,31 +51,36 @@ function OnboardingForm() {
     if (!lbs || lbs < 70 || lbs > 600) return setError("Weight needs to be between 70 and 600 lbs.");
     setBusy(true);
     setError(null);
-    const payload = {
-      display_name: name.trim(),
-      gender,
-      birth_year: birth,
-      city: city.trim(),
-      region: region.trim(),
-      lat: coords && Number.isFinite(coords.lat) ? coords.lat : null,
-      lng: coords && Number.isFinite(coords.lng) ? coords.lng : null,
-      bio: bio.trim() || null,
-      height_cm: height,
-      weight_lbs: lbs,
-      score_visibility: pool,
-    };
-    const supabase = createBrowserSupabase();
-    const query = profile
-      ? supabase.from("cm_profiles").update(payload).eq("id", userId)
-      : supabase.from("cm_profiles").insert({ id: userId, ...payload, active_mode: "auto" });
-    const { error: saveError } = await query;
-    setBusy(false);
-    if (saveError) {
-      setError(errorText(saveError));
-      return;
+    try {
+      const payload = {
+        display_name: name.trim(),
+        gender,
+        birth_year: birth,
+        city: city.trim(),
+        region: region.trim(),
+        lat: coords && Number.isFinite(coords.lat) ? coords.lat : null,
+        lng: coords && Number.isFinite(coords.lng) ? coords.lng : null,
+        bio: bio.trim() || null,
+        height_cm: height,
+        weight_lbs: lbs,
+        score_visibility: pool,
+      };
+      const supabase = createBrowserSupabase();
+      const query = profile
+        ? supabase.from("cm_profiles").update(payload).eq("id", userId)
+        : supabase.from("cm_profiles").insert({ id: userId, ...payload, active_mode: "auto" });
+      const { error: saveError } = await query;
+      if (saveError) {
+        setError(errorText(saveError));
+        return;
+      }
+      await refresh();
+      hardNavigate("/scan");
+    } catch (cause) {
+      setError(errorText(cause));
+    } finally {
+      setBusy(false);
     }
-    await refresh();
-    router.replace("/scan");
   }
 
   return (
@@ -98,10 +102,7 @@ function OnboardingForm() {
           <Field label="City"><input value={city} onChange={(event) => setCity(event.target.value)} /></Field>
           <Field label="State / region"><input value={region} onChange={(event) => setRegion(event.target.value)} /></Field>
         </div>
-        <LocationButton onFix={(fix) => {
-          if (!Number.isFinite(fix.lat)) setError("Location permission was blocked. City still works.");
-          else { setCoords(fix); setError(null); }
-        }} />
+        <LocationButton onFix={setCoords} />
         {coords && Number.isFinite(coords.lat) ? <p className="text-xs font-semibold text-pink">Approximate location saved.</p> : null}
         <StatureFields feet={feet} inches={inches} weight={weight} onFeet={setFeet} onInches={setInches} onWeight={setWeight} />
         <Field label="Bio" hint="Optional, short."><textarea value={bio} maxLength={280} onChange={(event) => setBio(event.target.value)} /></Field>

@@ -30,6 +30,13 @@ export type Profile = {
   score_visibility: ScoreVisibility;
   peoples_score: number | null;
   peoples_vote_count: number;
+  after_dark_enabled: boolean;
+  after_dark_alias: string | null;
+  after_dark_headline: string | null;
+  after_dark_photo_path: string | null;
+  after_dark_score: number | null;
+  after_dark_vote_count: number;
+  after_dark_linked: boolean;
   created_at: string;
   updated_at: string;
 };
@@ -61,6 +68,12 @@ export type DiscoverProfile = {
   weight_accurate: number | null;
   weight_heavier: number | null;
   weight_lighter: number | null;
+  after_dark_linked: boolean | null;
+  after_dark_alias: string | null;
+  after_dark_headline: string | null;
+  after_dark_photo_path: string | null;
+  after_dark_score: number | null;
+  after_dark_vote_count: number | null;
 };
 
 export type AuditCounts = Pick<
@@ -148,6 +161,55 @@ export type LoungeMessage = {
   created_at: string;
 };
 
+export type AfterDarkProfile = {
+  id: string;
+  alias: string | null;
+  gender: Gender | null;
+  birth_year: number | null;
+  city: string | null;
+  region: string | null;
+  after_dark_headline: string | null;
+  after_dark_photo_path: string | null;
+  after_dark_score: number | null;
+  after_dark_vote_count: number | null;
+  my_vote: number | null;
+  distance_miles: number | null;
+};
+
+export type AfterDarkMatch = {
+  match_id: string;
+  partner_id: string;
+  created_at: string;
+  alias: string | null;
+  gender: Gender | null;
+  birth_year: number | null;
+  city: string | null;
+  region: string | null;
+  after_dark_headline: string | null;
+  after_dark_photo_path: string | null;
+  after_dark_score: number | null;
+  after_dark_vote_count: number | null;
+  distance_miles: number | null;
+  my_revealed: boolean;
+  their_revealed: boolean;
+  both_revealed: boolean;
+  revealed_display_name: string | null;
+  revealed_avatar_path: string | null;
+  revealed_bio: string | null;
+  revealed_height_cm: number | null;
+  revealed_weight_lbs: number | null;
+  revealed_latest_score: number | null;
+  revealed_peoples_score: number | null;
+};
+
+export type AfterDarkMessage = {
+  id: string;
+  match_id: string;
+  sender_id: string;
+  body: string;
+  created_at: string;
+};
+
 export type GlobePin = {
   city: string | null;
   region: string | null;
@@ -157,4 +219,4 @@ export type GlobePin = {
 };
 
 export const PROFILE_COLUMNS =
-  "id, display_name, gender, birth_year, city, region, lat, lng, bio, height_cm, weight_lbs, latest_score, percentile, admission_status, scan_verified, last_scan_at, scan_expires_at, avatar_path, extra_photo_paths, active_mode, score_visibility, peoples_score, peoples_vote_count, created_at, updated_at";
+  "id, display_name, gender, birth_year, city, region, lat, lng, bio, height_cm, weight_lbs, latest_score, percentile, admission_status, scan_verified, last_scan_at, scan_expires_at, avatar_path, extra_photo_paths, active_mode, score_visibility, peoples_score, peoples_vote_count, after_dark_enabled, after_dark_alias, after_dark_headline, after_dark_photo_path, after_dark_score, after_dark_vote_count, after_dark_linked, created_at, updated_at";

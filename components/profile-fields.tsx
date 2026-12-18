@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { LOCATION_NOTE, fuzzCoordinates } from "@/lib/location";
 import { Field } from "@/components/ui";
 
@@ -40,20 +41,42 @@ export function StatureFields({
 }
 
 export function LocationButton({ onFix }: { onFix: (coords: { lat: number; lng: number }) => void }) {
+  const [locating, setLocating] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  function request() {
+    setProblem(null);
+    if (!navigator.geolocation) {
+      setProblem("This browser has no location service. City and region are enough to continue.");
+      return;
+    }
+    setLocating(true);
+    let settled = false;
+    const finish = (coords: { lat: number; lng: number } | null) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
+      setLocating(false);
+      if (!coords) {
+        setProblem("Location timed out or was blocked. You can continue with city and region.");
+        return;
+      }
+      onFix(coords);
+    };
+    const timer = window.setTimeout(() => finish(null), 8000);
+    navigator.geolocation.getCurrentPosition(
+      (position) => finish(fuzzCoordinates(position.coords.latitude, position.coords.longitude)),
+      () => finish(null),
+      { enableHighAccuracy: false, timeout: 7000, maximumAge: 60_000 },
+    );
+  }
+
   return (
     <div className="rounded-2xl bg-blush p-3">
-      <button
-        type="button"
-        className="btn btn-ghost w-full"
-        onClick={() => {
-          navigator.geolocation.getCurrentPosition(
-            (position) => onFix(fuzzCoordinates(position.coords.latitude, position.coords.longitude)),
-            () => onFix({ lat: Number.NaN, lng: Number.NaN }),
-          );
-        }}
-      >
-        Use My Location
+      <button type="button" className="btn btn-ghost w-full" disabled={locating} onClick={request}>
+        {locating ? "Finding location…" : "Use My Location"}
       </button>
+      {problem ? <p className="mt-2 text-xs leading-relaxed text-rose-700">{problem}</p> : null}
       <p className="mt-2 text-xs leading-relaxed text-body">{LOCATION_NOTE}</p>
     </div>
   );

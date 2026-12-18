@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import { RequireProfile, useAuth } from "@/components/auth-provider";
+import { hardNavigate } from "@/lib/navigate";
 import { AppShell } from "@/components/app-shell";
 import { FaceScanner, type ScanCapture } from "@/components/face-scanner";
 import { BellCurve } from "@/components/bell-curve";
@@ -14,7 +14,6 @@ import { isAdmitted } from "@/lib/profile";
 
 function ScanScreen() {
   const { profile, userId, refresh } = useAuth();
-  const router = useRouter();
   const [phase, setPhase] = useState<"intro" | "camera" | "saving" | "result">(isAdmitted(profile) ? "result" : "intro");
   const [capture, setCapture] = useState<ScanCapture | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -37,27 +36,32 @@ function ScanScreen() {
     setPhase("saving");
     setError(null);
     const path = `${userId}/scan-${Date.now()}.jpg`;
-    const supabase = createBrowserSupabase();
-    const { error: uploadError } = await supabase.storage.from("cm-scans").upload(path, next.blob, { contentType: "image/jpeg", upsert: false });
-    if (uploadError) {
-      setError(errorText(uploadError));
+    try {
+      const supabase = createBrowserSupabase();
+      const { error: uploadError } = await supabase.storage.from("cm-scans").upload(path, next.blob, { contentType: "image/jpeg", upsert: false });
+      if (uploadError) {
+        setError(errorText(uploadError));
+        setPhase("camera");
+        return;
+      }
+      const { error: rpcError } = await supabase.rpc("cm_submit_face_scan", {
+        p_score: next.score,
+        p_percentile: next.percentile,
+        p_liveness_passed: true,
+        p_metrics: next.metrics,
+        p_snapshot_path: path,
+      });
+      if (rpcError) {
+        setError(errorText(rpcError));
+        setPhase("camera");
+        return;
+      }
+      await refresh();
+      setPhase("result");
+    } catch (cause) {
+      setError(errorText(cause));
       setPhase("camera");
-      return;
     }
-    const { error: rpcError } = await supabase.rpc("cm_submit_face_scan", {
-      p_score: next.score,
-      p_percentile: next.percentile,
-      p_liveness_passed: true,
-      p_metrics: next.metrics,
-      p_snapshot_path: path,
-    });
-    if (rpcError) {
-      setError(errorText(rpcError));
-      setPhase("camera");
-      return;
-    }
-    await refresh();
-    setPhase("result");
   }
 
   const metrics = capture?.metrics ?? savedMetrics;
@@ -68,7 +72,7 @@ function ScanScreen() {
   return (
     <AppShell title="Live scan">
       {phase === "camera" ? (
-        <FaceScanner onCancel={() => setPhase(isAdmitted(profile) ? "result" : "intro")} onCapture={(next) => void finish(next)} />
+        <FaceScanner notice={error} onCancel={() => setPhase(isAdmitted(profile) ? "result" : "intro")} onCapture={(next) => void finish(next)} />
       ) : (
         <div className="space-y-4 px-4 py-5">
           {error ? <Notice>{error}</Notice> : null}
@@ -99,7 +103,7 @@ function ScanScreen() {
                 </ul>
               ) : null}
               <div className="grid gap-2">
-                <Button type="button" onClick={() => router.push("/discover")}>Continue to Discover</Button>
+                <Button type="button" onClick={() => hardNavigate("/discover")}>Continue to Discover</Button>
                 <Button type="button" variant="ghost" onClick={() => setPhase("camera")}>Re-scan now</Button>
               </div>
             </section>

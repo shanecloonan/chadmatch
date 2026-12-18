@@ -38,20 +38,20 @@ export function ExtraPhotos() {
     }
     setBusy(true);
     setError(null);
-    const path = `${userId}/extra-${Date.now()}.${ext}`;
-    const supabase = createBrowserSupabase();
-    const { error: uploadError } = await supabase.storage.from("cm-scans").upload(path, file, { contentType: file.type, upsert: false });
-    if (uploadError) {
-      setBusy(false);
-      setError(errorText(uploadError));
-      return;
-    }
     try {
+      const path = `${userId}/extra-${Date.now()}.${ext}`;
+      const supabase = createBrowserSupabase();
+      const { error: uploadError } = await supabase.storage.from("cm-scans").upload(path, file, { contentType: file.type, upsert: false });
+      if (uploadError) {
+        setError(errorText(uploadError));
+        return;
+      }
       await save([...paths, path]);
     } catch (updateError) {
       setError(errorText(updateError));
+    } finally {
+      setBusy(false);
     }
-    setBusy(false);
   }
 
   async function remove(path: string) {
@@ -59,11 +59,13 @@ export function ExtraPhotos() {
     setError(null);
     try {
       await save(paths.filter((item) => item !== path));
-      await createBrowserSupabase().storage.from("cm-scans").remove([path]);
+      const { error: removeError } = await createBrowserSupabase().storage.from("cm-scans").remove([path]);
+      if (removeError) setError(errorText(removeError));
     } catch (updateError) {
       setError(errorText(updateError));
+    } finally {
+      setBusy(false);
     }
-    setBusy(false);
   }
 
   return (
