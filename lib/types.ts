@@ -75,6 +75,13 @@ export type DiscoverProfile = {
   after_dark_photo_path: string | null;
   after_dark_score: number | null;
   after_dark_vote_count: number | null;
+  yes_count: number | null;
+  no_count: number | null;
+};
+
+export type SwipeCounts = {
+  yes_count: number | null;
+  no_count: number | null;
 };
 
 export type AuditCounts = Pick<

@@ -1,5 +1,5 @@
 import { num } from "@/lib/format";
-import type { AfterDarkMatch, AfterDarkProfile, DiscoverProfile, Gender, Profile } from "@/lib/types";
+import type { AfterDarkMatch, AfterDarkProfile, DiscoverProfile, Gender, Profile, SwipeCounts } from "@/lib/types";
 
 export function normalizeProfile(row: Profile): Profile {
   return {
@@ -51,6 +51,17 @@ export function normalizeDiscover(row: DiscoverProfile): DiscoverProfile {
     after_dark_photo_path: row.after_dark_photo_path || null,
     after_dark_score: num(row.after_dark_score),
     after_dark_vote_count: row.after_dark_vote_count == null ? null : Number(row.after_dark_vote_count),
+    yes_count: num(row.yes_count),
+    no_count: num(row.no_count),
+  };
+}
+
+export function normalizeSwipeCounts(data: unknown): SwipeCounts {
+  const row = (Array.isArray(data) ? data[0] : data) as Partial<Record<keyof SwipeCounts, unknown>> | null | undefined;
+  if (!row || typeof row !== "object") return { yes_count: null, no_count: null };
+  return {
+    yes_count: num(row.yes_count as number | string | null | undefined),
+    no_count: num(row.no_count as number | string | null | undefined),
   };
 }
 

@@ -11,7 +11,7 @@ import { hardNavigate } from "@/lib/navigate";
 import type { DiscoverProfile, DiscoverTab, GlobePin, MatchRow, TierDrop } from "@/lib/types";
 import { AfterDarkPill } from "@/components/after-dark-preview";
 import { PhotoStack } from "@/components/photo-stack";
-import { BodyStats, ScorePills, VerifiedBadge } from "@/components/scores";
+import { BodyStats, ScoreRow, VerifiedBadge } from "@/components/scores";
 import { RateControl } from "@/components/rate-control";
 import { Button, Empty, Notice } from "@/components/ui";
 
@@ -302,7 +302,7 @@ export function DiscoverBoard() {
                 <h2 className="font-serif text-4xl">{card.display_name} {card.birth_year ? new Date().getFullYear() - card.birth_year : ""}</h2>
                 <p className="text-sm text-white/85">{personAgeLine(card)}</p>
                 <BodyStats height={card.height_cm} weight={card.weight_lbs} audit={card} light />
-                <ScorePills peoples={card.peoples_score} votes={card.peoples_vote_count} visibility={card.score_visibility} light />
+                <ScoreRow peoples={card.peoples_score} votes={card.peoples_vote_count} visibility={card.score_visibility} yes={card.yes_count} no={card.no_count} light />
               </div>
             </div>
             <div className="space-y-3 p-4">
@@ -332,7 +332,7 @@ export function DiscoverBoard() {
                     </div>
                     <p className="text-sm text-muted">{personAgeLine(person)}</p>
                     <BodyStats height={person.height_cm} weight={person.weight_lbs} audit={person} />
-                    <ScorePills peoples={person.peoples_score} votes={person.peoples_vote_count} visibility={person.score_visibility} />
+                    <ScoreRow peoples={person.peoples_score} votes={person.peoples_vote_count} visibility={person.score_visibility} yes={person.yes_count} no={person.no_count} />
                     <VerifiedBadge />
                 </div>
                 {person.bio ? <p className="text-sm leading-relaxed text-body">{person.bio}</p> : null}
@@ -363,7 +363,7 @@ export function DiscoverBoard() {
                     <h3 className="font-serif text-2xl">{person?.display_name || "Member"}</h3>
                     {person ? <p className="text-sm text-muted">{personAgeLine(person)}</p> : null}
                     {person ? <BodyStats height={person.height_cm} weight={person.weight_lbs} audit={person} /> : null}
-                    {person ? <ScorePills peoples={person.peoples_score} votes={person.peoples_vote_count} visibility={person.score_visibility} /> : null}
+                    {person ? <ScoreRow peoples={person.peoples_score} votes={person.peoples_vote_count} visibility={person.score_visibility} yes={person.yes_count} no={person.no_count} /> : null}
                 </div>
                 <Button type="button" className="w-full" disabled={busy || drop.user_locked_in} onClick={() => void lockIn(drop, person?.display_name || "Someone")}>{drop.user_locked_in ? "Locked in" : "Lock In"}</Button>
               </article>

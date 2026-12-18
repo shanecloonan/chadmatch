@@ -1,20 +1,21 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { RequireProfile, useAuth } from "@/components/auth-provider";
 import { hardNavigate } from "@/lib/navigate";
 import { AppShell } from "@/components/app-shell";
 import { LiveVideoPlayer } from "@/components/live-video";
 import { Portrait } from "@/components/portrait";
 import { BellCurve } from "@/components/bell-curve";
-import { ScorePills, VerifiedBadge } from "@/components/scores";
+import { ScoreRow, VerifiedBadge } from "@/components/scores";
 import { LocationButton, StatureFields } from "@/components/profile-fields";
 import { ExtraPhotos } from "@/components/extra-photos";
 import { AfterDarkSettings } from "@/components/after-dark-settings";
 import { Button, Field, Notice } from "@/components/ui";
 import { createBrowserSupabase } from "@/lib/supabase";
 import { cmToFeetInches, errorText, feetInchesToCm, formatDuration, formatScore } from "@/lib/format";
-import type { ScoreVisibility } from "@/lib/types";
+import { normalizeSwipeCounts } from "@/lib/profile";
+import type { ScoreVisibility, SwipeCounts } from "@/lib/types";
 
 function ProfileScreen() {
   const { profile, userId, refresh, signOut, email } = useAuth();
@@ -30,6 +31,27 @@ function ProfileScreen() {
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [swipeCounts, setSwipeCounts] = useState<SwipeCounts | null>(null);
+
+  useEffect(() => {
+    if (!userId || profile?.score_visibility !== "public") {
+      setSwipeCounts(null);
+      return;
+    }
+    let dead = false;
+    void (async () => {
+      try {
+        const { data, error: rpcError } = await createBrowserSupabase().rpc("cm_get_my_swipe_counts");
+        if (dead) return;
+        setSwipeCounts(rpcError ? null : normalizeSwipeCounts(data));
+      } catch {
+        if (!dead) setSwipeCounts(null);
+      }
+    })();
+    return () => {
+      dead = true;
+    };
+  }, [userId, profile?.score_visibility]);
 
   async function savePool(next: ScoreVisibility) {
     if (!userId || !profile) return;
@@ -100,9 +122,9 @@ function ProfileScreen() {
             <h1 className="font-serif text-4xl">{profile?.display_name}</h1>
             <p className="text-sm capitalize text-muted">{profile?.gender} · {profile?.score_visibility} pool · {email}</p>
             <p className="font-serif text-5xl leading-none">{formatScore(profile?.peoples_score) ?? "—"}<span className="ml-2 font-sans text-lg text-muted">/10</span></p>
-            <ScorePills mine peoples={profile?.peoples_score ?? null} votes={profile?.peoples_vote_count ?? 0} visibility={profile?.score_visibility ?? "public"} />
+            <ScoreRow mine peoples={profile?.peoples_score ?? null} votes={profile?.peoples_vote_count ?? 0} visibility={profile?.score_visibility ?? "public"} yes={swipeCounts?.yes_count ?? null} no={swipeCounts?.no_count ?? null} />
             {profile?.initial_self_score != null ? <p className="text-xs text-muted">Starting rating {formatScore(profile.initial_self_score)}/10 counts as 1 vote.</p> : null}
-            {profile?.score_visibility === "private" ? <p className="text-xs text-muted">Your People&apos;s Rating stays on your profile. Other Private-pool members do not see it.</p> : null}
+            {profile?.score_visibility === "private" ? <p className="text-xs text-muted">Your People&apos;s Rating stays on your profile. Other Private-pool members do not see it or your Yes / No counts.</p> : null}
           </div>
         </div>
         {profile?.peoples_score != null ? <BellCurve score={Number(profile.peoples_score)} caption="Your People's Rating on the curve." /> : null}
@@ -110,10 +132,17 @@ function ProfileScreen() {
           <p className="text-sm font-semibold">{expiresIn > 0 ? `Live video expires in ${formatDuration(expiresIn)}` : "Your live video check needs a refresh."}</p>
           <a href="/scan" className="btn btn-primary mt-3 w-full">{profile?.scan_video_path ? "Re-record live video" : "Record live video"}</a>
         </div>
-        <div className="grid grid-cols-2 gap-2">
-          {(["public", "private"] as const).map((pool) => (
-            <button key={pool} type="button" onClick={() => void savePool(pool)} className={`rounded-2xl px-3 py-3 text-sm font-semibold ${profile?.score_visibility === pool ? "bg-ink text-white" : "bg-blush"}`}>{pool === "public" ? "Public Score" : "Private Score"}</button>
-          ))}
+        <div className="space-y-2">
+          <div className="grid grid-cols-2 gap-2">
+            {(["public", "private"] as const).map((pool) => (
+              <button key={pool} type="button" onClick={() => void savePool(pool)} className={`rounded-2xl px-3 py-3 text-sm font-semibold ${profile?.score_visibility === pool ? "bg-ink text-white" : "bg-blush"}`}>{pool === "public" ? "Public Score" : "Private Score"}</button>
+            ))}
+          </div>
+          <p className="text-xs leading-relaxed text-muted">
+            {profile?.score_visibility === "public"
+              ? "Public cards show a public Yes / No count of how many people liked or passed, next to People's Rating."
+              : "Private pool keeps People's Rating and Yes / No counts hidden from other members."}
+          </p>
         </div>
         <Field label="Display name"><input value={name} onChange={(event) => setName(event.target.value)} /></Field>
         <div className="grid grid-cols-2 gap-2">
