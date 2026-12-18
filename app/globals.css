@@ -122,6 +122,7 @@ img { max-width: 100%; }
 .landing .kicker i { width: 6px; height: 6px; border-radius: 50%; background: #ff2d78; }
 .landing h2 { margin: 0; max-width: 16ch; font-family: var(--font-serif); font-weight: 400; font-size: clamp(40px, 5vw, 64px); line-height: 0.98; letter-spacing: -0.03em; }
 .landing .lede { max-width: 42rem; margin: 16px 0 0; font-size: 17px; line-height: 1.55; color: var(--color-body); }
+.landing .lede + .lede { margin-top: 14px; }
 .landing .grid-2 { display: grid; grid-template-columns: minmax(240px, 380px) 1fr; gap: 48px; align-items: center; margin-top: 48px; }
 .landing .card, .landing .mode, .landing .pool, .landing .safety {
   background: white;
