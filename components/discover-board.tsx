@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { Heart, Shuffle, X } from "lucide-react";
 import { createBrowserSupabase } from "@/lib/supabase";
@@ -9,6 +8,7 @@ import { useAuth } from "@/components/auth-provider";
 import { BAND_LABEL, distanceBand, errorText, formatScore, groupByDistance, milesToKm, personAgeLine } from "@/lib/format";
 import { effectiveScore } from "@/lib/scoring";
 import { normalizeDiscover } from "@/lib/profile";
+import { hardNavigate } from "@/lib/navigate";
 import type { DiscoverProfile, DiscoverTab, GlobePin, MatchRow, TierDrop } from "@/lib/types";
 import { AfterDarkPill } from "@/components/after-dark-preview";
 import { PhotoStack } from "@/components/photo-stack";
@@ -34,7 +34,6 @@ const RADII = [
 
 export function DiscoverBoard() {
   const { profile, userId, refresh } = useAuth();
-  const router = useRouter();
   const [tab, setTab] = useState<DiscoverTab>(profile?.active_mode ?? "auto");
   const [radius, setRadius] = useState<number | null>(50);
   const [view, setView] = useState<"cards" | "globe">("cards");
@@ -60,26 +59,31 @@ export function DiscoverBoard() {
     if (!userId) return;
     setLoading(true);
     setError(null);
-    const supabase = createBrowserSupabase();
-    if (tab === "drops") {
-      const [{ data: dropRows, error: dropError }, { data: related, error: relatedError }] = await Promise.all([
-        supabase.from("cm_tier_drops").select("id, drop_week, user_id, candidate_id, rank_order, user_locked_in, expires_at, created_at").order("rank_order"),
-        supabase.rpc("cm_get_related_profiles"),
-      ]);
-      if (dropError || relatedError) setError(errorText(dropError || relatedError));
-      setDrops((dropRows ?? []) as TierDrop[]);
-      setPeople(((related ?? []) as DiscoverProfile[]).map(normalizeDiscover));
-    } else {
-      const { data, error: rpcError } = await supabase.rpc("cm_get_discover_profiles", {
-        p_mode: tab,
-        p_limit: 40,
-        p_max_miles: radius,
-      });
-      if (rpcError) setError(errorText(rpcError));
-      setPeople(((data ?? []) as DiscoverProfile[]).map(normalizeDiscover));
-      setDeckIndex(0);
+    try {
+      const supabase = createBrowserSupabase();
+      if (tab === "drops") {
+        const [{ data: dropRows, error: dropError }, { data: related, error: relatedError }] = await Promise.all([
+          supabase.from("cm_tier_drops").select("id, drop_week, user_id, candidate_id, rank_order, user_locked_in, expires_at, created_at").order("rank_order"),
+          supabase.rpc("cm_get_related_profiles"),
+        ]);
+        if (dropError || relatedError) setError(errorText(dropError || relatedError));
+        setDrops((dropRows ?? []) as TierDrop[]);
+        setPeople(((related ?? []) as DiscoverProfile[]).map(normalizeDiscover));
+      } else {
+        const { data, error: rpcError } = await supabase.rpc("cm_get_discover_profiles", {
+          p_mode: tab,
+          p_limit: 40,
+          p_max_miles: radius,
+        });
+        if (rpcError) setError(errorText(rpcError));
+        setPeople(((data ?? []) as DiscoverProfile[]).map(normalizeDiscover));
+        setDeckIndex(0);
+      }
+    } catch (cause) {
+      setError(errorText(cause));
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   }, [radius, tab, userId]);
 
   useEffect(() => {
@@ -88,18 +92,32 @@ export function DiscoverBoard() {
 
   useEffect(() => {
     if (view !== "globe") return;
-    void createBrowserSupabase().rpc("cm_get_globe_pins").then(({ data, error: pinError }) => {
-      if (pinError) setError(errorText(pinError));
-      setPins((data ?? []) as GlobePin[]);
-    });
+    let dead = false;
+    void (async () => {
+      try {
+        const { data, error: pinError } = await createBrowserSupabase().rpc("cm_get_globe_pins");
+        if (dead) return;
+        if (pinError) setError(errorText(pinError));
+        setPins((data ?? []) as GlobePin[]);
+      } catch (cause) {
+        if (!dead) setError(errorText(cause));
+      }
+    })();
+    return () => {
+      dead = true;
+    };
   }, [view]);
 
   async function chooseTab(next: DiscoverTab) {
     setTab(next);
     setNote(null);
-    if (next !== "rate" && userId) {
-      await createBrowserSupabase().from("cm_profiles").update({ active_mode: next }).eq("id", userId);
-      await refresh();
+    if (next === "rate" || !userId) return;
+    try {
+      const { error: updateError } = await createBrowserSupabase().from("cm_profiles").update({ active_mode: next }).eq("id", userId);
+      if (updateError) setError(errorText(updateError));
+      else await refresh();
+    } catch (cause) {
+      setError(errorText(cause));
     }
   }
 
@@ -114,79 +132,106 @@ export function DiscoverBoard() {
     if (!userId || busy) return;
     setBusy(true);
     setDrag(0);
-    const supabase = createBrowserSupabase();
-    const { error: swipeError } = await supabase.from("cm_swipes").insert({
-      swiper_id: userId,
-      target_id: person.id,
-      direction,
-      mode: "swipe",
-    });
-    if (swipeError) setError(errorText(swipeError));
-    else if (direction === "like") {
-      const { data } = await supabase.from("cm_matches").select("id, user_a, user_b, mode, score_delta, status, created_at").eq("status", "active");
-      const row = ((data ?? []) as MatchRow[]).find((item) => item.user_a === person.id || item.user_b === person.id);
-      if (row) await openMatch(row, person.display_name || "Someone");
+    setError(null);
+    try {
+      const supabase = createBrowserSupabase();
+      const { error: swipeError } = await supabase.from("cm_swipes").insert({
+        swiper_id: userId,
+        target_id: person.id,
+        direction,
+        mode: "swipe",
+      });
+      if (swipeError) setError(errorText(swipeError));
+      else if (direction === "like") {
+        const { data, error: matchError } = await supabase.from("cm_matches").select("id, user_a, user_b, mode, score_delta, status, created_at").eq("status", "active");
+        if (matchError) setError(errorText(matchError));
+        else {
+          const row = ((data ?? []) as MatchRow[]).find((item) => item.user_a === person.id || item.user_b === person.id);
+          if (row) await openMatch(row, person.display_name || "Someone");
+        }
+      }
+      setDeckIndex((index) => index + 1);
+    } catch (cause) {
+      setError(errorText(cause));
+    } finally {
+      setBusy(false);
     }
-    setDeckIndex((index) => index + 1);
-    setBusy(false);
   }
 
   async function findLooksmatch() {
     setBusy(true);
     setNote(null);
-    const { data, error: matchError } = await createBrowserSupabase().rpc("cm_auto_match", {
-      p_limit: 3,
-      p_max_km: milesToKm(radius),
-      p_max_delta: band,
-    });
-    setBusy(false);
-    if (matchError) {
-      setError(errorText(matchError));
-      return;
+    setError(null);
+    try {
+      const { data, error: matchError } = await createBrowserSupabase().rpc("cm_auto_match", {
+        p_limit: 3,
+        p_max_km: milesToKm(radius),
+        p_max_delta: band,
+      });
+      if (matchError) {
+        setError(errorText(matchError));
+        return;
+      }
+      const rows = (data ?? []) as MatchRow[];
+      if (!rows.length) {
+        setNote("Nobody in your looksmatch band is nearby right now. Widen the band or the distance.");
+        return;
+      }
+      if (rows.length > 1) setNote(`${rows.length} looksmatch intros are waiting in Matches.`);
+      await refresh();
+      hardNavigate(`/matches/${rows[0].id}`);
+    } catch (cause) {
+      setError(errorText(cause));
+    } finally {
+      setBusy(false);
     }
-    const rows = (data ?? []) as MatchRow[];
-    if (!rows.length) {
-      setNote("Nobody in your looksmatch band is nearby right now. Widen the band or the distance.");
-      return;
-    }
-    if (rows.length === 1) {
-      router.push(`/matches/${rows[0].id}`);
-      return;
-    }
-    setNote(`${rows.length} looksmatch intros are waiting in Matches.`);
-    await refresh();
-    router.push(`/matches/${rows[0].id}`);
   }
 
   async function randomMatch() {
     setBusy(true);
     setNote(null);
-    const { data, error: matchError } = await createBrowserSupabase().rpc("cm_random_match");
-    setBusy(false);
-    if (matchError) {
-      setError(errorText(matchError));
-      return;
+    setError(null);
+    try {
+      const { data, error: matchError } = await createBrowserSupabase().rpc("cm_random_match");
+      if (matchError) {
+        setError(errorText(matchError));
+        return;
+      }
+      const row = ((data ?? []) as MatchRow[])[0];
+      if (!row) {
+        setNote("No new random match is free in your pool right now.");
+        return;
+      }
+      hardNavigate(`/matches/${row.id}`);
+    } catch (cause) {
+      setError(errorText(cause));
+    } finally {
+      setBusy(false);
     }
-    const row = ((data ?? []) as MatchRow[])[0];
-    if (!row) {
-      setNote("No new random match is free in your pool right now.");
-      return;
-    }
-    router.push(`/matches/${row.id}`);
   }
 
   async function lockIn(drop: TierDrop, name: string) {
     setBusy(true);
-    const supabase = createBrowserSupabase();
-    const { error: lockError } = await supabase.from("cm_tier_drops").update({ user_locked_in: true }).eq("id", drop.id);
-    if (lockError) setError(errorText(lockError));
-    else {
-      const { data } = await supabase.from("cm_matches").select("id, user_a, user_b, mode, score_delta, status, created_at").eq("status", "active").eq("mode", "drops");
-      const row = ((data ?? []) as MatchRow[]).find((item) => item.user_a === drop.candidate_id || item.user_b === drop.candidate_id);
-      if (!(await openMatch(row ?? null, name))) setNote("Locked in. If they lock you too before the window closes, it's a match.");
+    setError(null);
+    try {
+      const supabase = createBrowserSupabase();
+      const { error: lockError } = await supabase.from("cm_tier_drops").update({ user_locked_in: true }).eq("id", drop.id);
+      if (lockError) {
+        setError(errorText(lockError));
+        return;
+      }
+      const { data, error: matchError } = await supabase.from("cm_matches").select("id, user_a, user_b, mode, score_delta, status, created_at").eq("status", "active").eq("mode", "drops");
+      if (matchError) setError(errorText(matchError));
+      else {
+        const row = ((data ?? []) as MatchRow[]).find((item) => item.user_a === drop.candidate_id || item.user_b === drop.candidate_id);
+        if (!(await openMatch(row ?? null, name))) setNote("Locked in. If they lock you too before the window closes, it's a match.");
+      }
       await load();
+    } catch (cause) {
+      setError(errorText(cause));
+    } finally {
+      setBusy(false);
     }
-    setBusy(false);
   }
 
   const mine = effectiveScore(profile?.latest_score ?? null, profile?.peoples_score ?? null, profile?.peoples_vote_count ?? 0);
@@ -244,9 +289,11 @@ export function DiscoverBoard() {
               else setDrag(0);
               window.removeEventListener("pointermove", move);
               window.removeEventListener("pointerup", up);
+              window.removeEventListener("pointercancel", up);
             };
             window.addEventListener("pointermove", move);
             window.addEventListener("pointerup", up);
+            window.addEventListener("pointercancel", up);
           }}>
             <div className="relative aspect-[3/4]">
               <PhotoStack avatarPath={card.avatar_path} extraPaths={card.extra_photo_paths} alt={card.display_name || "Member"} className="h-full w-full" />
@@ -333,7 +380,7 @@ export function DiscoverBoard() {
             <h2 className="mt-4 font-serif text-5xl">It&apos;s a Match!</h2>
             <p className="mt-2 text-sm text-body">{match.name} is ready to talk.</p>
             <div className="mt-5 space-y-2">
-              <Button type="button" className="w-full" onClick={() => router.push(`/matches/${match.id}`)}>Send a message</Button>
+              <Button type="button" className="w-full" onClick={() => hardNavigate(`/matches/${match.id}`)}>Send a message</Button>
               <Button type="button" variant="ghost" className="w-full" onClick={() => setMatch(null)}>Keep browsing</Button>
             </div>
           </div>

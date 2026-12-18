@@ -21,6 +21,11 @@ export async function proxy(request: NextRequest) {
   });
 
   await supabase.auth.getUser();
+  response.headers.set("Permissions-Policy", "camera=(self), microphone=(), geolocation=(self)");
+  const accept = request.headers.get("accept") ?? "";
+  if (accept.includes("text/html")) {
+    response.headers.set("Cache-Control", "private, no-cache, no-store, must-revalidate");
+  }
   return response;
 }
 

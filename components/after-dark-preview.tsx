@@ -21,7 +21,7 @@ export function AfterDarkPill({ person, className = "" }: { person: DiscoverProf
     <>
       <button
         type="button"
-        className={`inline-flex items-center gap-1.5 rounded-full bg-black/75 px-3 py-1.5 text-xs font-semibold text-white shadow-sm backdrop-blur ${className}`}
+        className={`inline-flex items-center gap-1.5 rounded-full bg-black/80 px-3 py-1.5 text-xs font-semibold text-white shadow-sm ${className}`}
         onPointerDown={(event) => event.stopPropagation()}
         onClick={(event) => {
           event.stopPropagation();

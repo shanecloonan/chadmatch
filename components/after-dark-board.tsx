@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { ChevronLeft, Heart, X } from "lucide-react";
 import { useAuth } from "@/components/auth-provider";
 import { AfterDarkSettings } from "@/components/after-dark-settings";
@@ -51,40 +50,51 @@ export function AfterDarkBoard() {
     if (!userId || !profile?.after_dark_enabled || tab === "matches") return;
     setLoading(true);
     setError(null);
-    const { data, error: rpcError } = await createBrowserSupabase().rpc("cm_get_after_dark_profiles", {
-      p_mode: tab,
-      p_limit: 30,
-      p_max_miles: radius,
-    });
-    if (rpcError) setError(errorText(rpcError));
-    setPeople(((data ?? []) as AfterDarkProfile[]).map(normalizeAfterDarkProfile));
-    setDeckIndex(0);
-    setLoading(false);
+    try {
+      const { data, error: rpcError } = await createBrowserSupabase().rpc("cm_get_after_dark_profiles", {
+        p_mode: tab,
+        p_limit: 30,
+        p_max_miles: radius,
+      });
+      if (rpcError) setError(errorText(rpcError));
+      setPeople(((data ?? []) as AfterDarkProfile[]).map(normalizeAfterDarkProfile));
+      setDeckIndex(0);
+    } catch (cause) {
+      setError(errorText(cause));
+    } finally {
+      setLoading(false);
+    }
   }, [profile?.after_dark_enabled, radius, tab, userId]);
 
   const loadMatches = useCallback(async () => {
     if (!userId || !profile?.after_dark_enabled) return;
     setLoading(true);
     setError(null);
-    const supabase = createBrowserSupabase();
-    const { data, error: rpcError } = await supabase.rpc("cm_get_after_dark_matches");
-    if (rpcError) setError(errorText(rpcError));
-    const rows = ((data ?? []) as AfterDarkMatch[]).map(normalizeAfterDarkMatch);
-    setMatches(rows);
-    const ids = rows.map((row) => row.match_id);
-    const nextPreviews: Record<string, string> = {};
-    if (ids.length) {
-      const { data: messages } = await supabase
-        .from("cm_after_dark_messages")
-        .select("match_id, body, created_at")
-        .in("match_id", ids)
-        .order("created_at", { ascending: false });
-      for (const message of (messages ?? []) as Pick<AfterDarkMessage, "match_id" | "body">[]) {
-        if (!nextPreviews[message.match_id]) nextPreviews[message.match_id] = message.body;
+    try {
+      const supabase = createBrowserSupabase();
+      const { data, error: rpcError } = await supabase.rpc("cm_get_after_dark_matches");
+      if (rpcError) setError(errorText(rpcError));
+      const rows = ((data ?? []) as AfterDarkMatch[]).map(normalizeAfterDarkMatch);
+      setMatches(rows);
+      const ids = rows.map((row) => row.match_id);
+      const nextPreviews: Record<string, string> = {};
+      if (ids.length) {
+        const { data: messages, error: messageError } = await supabase
+          .from("cm_after_dark_messages")
+          .select("match_id, body, created_at")
+          .in("match_id", ids)
+          .order("created_at", { ascending: false });
+        if (messageError) setError(errorText(messageError));
+        for (const message of (messages ?? []) as Pick<AfterDarkMessage, "match_id" | "body">[]) {
+          if (!nextPreviews[message.match_id]) nextPreviews[message.match_id] = message.body;
+        }
       }
+      setPreviews(nextPreviews);
+    } catch (cause) {
+      setError(errorText(cause));
+    } finally {
+      setLoading(false);
     }
-    setPreviews(nextPreviews);
-    setLoading(false);
   }, [profile?.after_dark_enabled, userId]);
 
   useEffect(() => {
@@ -114,18 +124,23 @@ export function AfterDarkBoard() {
     if (!userId || busy) return;
     setBusy(true);
     setError(null);
-    const { data, error: swipeError } = await createBrowserSupabase().rpc("cm_after_dark_swipe", {
-      p_target_id: person.id,
-      p_direction: direction,
-    });
-    setBusy(false);
-    if (swipeError) {
-      setError(errorText(swipeError));
-      return;
+    try {
+      const { data, error: swipeError } = await createBrowserSupabase().rpc("cm_after_dark_swipe", {
+        p_target_id: person.id,
+        p_direction: direction,
+      });
+      if (swipeError) {
+        setError(errorText(swipeError));
+        return;
+      }
+      const row = first(data as { matched: boolean; match_id: string | null } | { matched: boolean; match_id: string | null }[] | null);
+      setDeckIndex((index) => index + 1);
+      if (row?.matched && row.match_id) setCelebration({ id: row.match_id, alias: person.alias || "Someone" });
+    } catch (cause) {
+      setError(errorText(cause));
+    } finally {
+      setBusy(false);
     }
-    const row = first(data as { matched: boolean; match_id: string | null } | { matched: boolean; match_id: string | null }[] | null);
-    setDeckIndex((index) => index + 1);
-    if (row?.matched && row.match_id) setCelebration({ id: row.match_id, alias: person.alias || "Someone" });
   }
 
   if (!profile?.after_dark_enabled) {
@@ -145,7 +160,7 @@ export function AfterDarkBoard() {
         <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-white/55">Non-explicit · no nudity</p>
         <h1 className="mt-1 font-serif text-4xl leading-none">After Dark</h1>
         <p className="mt-2 text-sm leading-relaxed text-white/75">A casual pool kept separate from Discover. Anonymous until you both reveal. People&apos;s Rating /10 only.</p>
-        <Link href="/profile" className="mt-3 inline-flex text-sm font-semibold text-pink-soft">Edit your card</Link>
+        <a href="/profile" className="mt-3 inline-flex text-sm font-semibold text-pink-soft">Edit your card</a>
       </div>
       <div className="grid grid-cols-3 rounded-full bg-blush p-1">
         {TABS.map((item) => (
@@ -270,6 +285,7 @@ function AfterDarkRate({
   const [value, setValue] = useState(initial ?? 7);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  const [problem, setProblem] = useState(false);
 
   useEffect(() => {
     setValue(initial ?? 7);
@@ -278,22 +294,30 @@ function AfterDarkRate({
   async function cast() {
     setBusy(true);
     setNote(null);
-    const score = Math.round(Math.min(10, Math.max(1, value)) * 10) / 10;
-    const { data, error } = await createBrowserSupabase().rpc("cm_cast_after_dark_vote", { p_target_id: targetId, p_score: score });
-    setBusy(false);
-    if (error) {
-      setNote(errorText(error));
-      return;
+    setProblem(false);
+    try {
+      const score = Math.round(Math.min(10, Math.max(1, value)) * 10) / 10;
+      const { data, error } = await createBrowserSupabase().rpc("cm_cast_after_dark_vote", { p_target_id: targetId, p_score: score });
+      if (error) {
+        setProblem(true);
+        setNote(errorText(error));
+        return;
+      }
+      const row = first(data as { after_dark_score: number | null; after_dark_vote_count: number | null } | { after_dark_score: number | null; after_dark_vote_count: number | null }[] | null);
+      const peoples = row?.after_dark_score == null ? null : Number(row.after_dark_score);
+      const count = row?.after_dark_vote_count == null ? null : Number(row.after_dark_vote_count);
+      onRated?.({
+        after_dark_score: peoples != null && Number.isFinite(peoples) ? peoples : null,
+        after_dark_vote_count: count,
+        my_vote: score,
+      });
+      setNote(peoplesLine(peoples, count));
+    } catch (cause) {
+      setProblem(true);
+      setNote(errorText(cause));
+    } finally {
+      setBusy(false);
     }
-    const row = first(data as { after_dark_score: number | null; after_dark_vote_count: number | null } | { after_dark_score: number | null; after_dark_vote_count: number | null }[] | null);
-    const peoples = row?.after_dark_score == null ? null : Number(row.after_dark_score);
-    const count = row?.after_dark_vote_count == null ? null : Number(row.after_dark_vote_count);
-    onRated?.({
-      after_dark_score: peoples != null && Number.isFinite(peoples) ? peoples : null,
-      after_dark_vote_count: count,
-      my_vote: score,
-    });
-    setNote(peoplesLine(peoples, count));
   }
 
   return (
@@ -304,7 +328,7 @@ function AfterDarkRate({
       </div>
       <input aria-label="People's Rating" type="range" min={1} max={10} step={0.1} value={value} onChange={(event) => setValue(Number(event.target.value))} className="w-full accent-pink" />
       <Button type="button" className="w-full" onClick={() => void cast()} disabled={busy}>{busy ? "Saving" : initial ? "Update rating" : "Rate"}</Button>
-      {note ? <p className="text-xs text-muted">{note}</p> : null}
+      {note ? <p className={`text-xs ${problem ? "text-rose-700" : "text-muted"}`}>{note}</p> : null}
     </div>
   );
 }
@@ -320,13 +344,20 @@ function AfterDarkChat({ match, onBack, onUpdated }: { match: AfterDarkMatch; on
   const revealedName = match.revealed_display_name || alias;
 
   const load = useCallback(async () => {
-    const { data, error: readError } = await createBrowserSupabase()
-      .from("cm_after_dark_messages")
-      .select("id, match_id, sender_id, body, created_at")
-      .eq("match_id", match.match_id)
-      .order("created_at");
-    if (readError) setError(errorText(readError));
-    setMessages((data ?? []) as AfterDarkMessage[]);
+    try {
+      const { data, error: readError } = await createBrowserSupabase()
+        .from("cm_after_dark_messages")
+        .select("id, match_id, sender_id, body, created_at")
+        .eq("match_id", match.match_id)
+        .order("created_at");
+      if (readError) {
+        setError(errorText(readError));
+        return;
+      }
+      setMessages((data ?? []) as AfterDarkMessage[]);
+    } catch (cause) {
+      setError(errorText(cause));
+    }
   }, [match.match_id]);
 
   useEffect(() => { void load(); }, [load]);
@@ -355,30 +386,40 @@ function AfterDarkChat({ match, onBack, onUpdated }: { match: AfterDarkMatch; on
     }
     setBusy(true);
     setError(null);
-    const { error: insertError } = await createBrowserSupabase().from("cm_after_dark_messages").insert({
-      match_id: match.match_id,
-      sender_id: userId,
-      body: text,
-    });
-    setBusy(false);
-    if (insertError) {
-      setError(errorText(insertError));
-      return;
+    try {
+      const { error: insertError } = await createBrowserSupabase().from("cm_after_dark_messages").insert({
+        match_id: match.match_id,
+        sender_id: userId,
+        body: text,
+      });
+      if (insertError) {
+        setError(errorText(insertError));
+        return;
+      }
+      setBody("");
+      await load();
+    } catch (cause) {
+      setError(errorText(cause));
+    } finally {
+      setBusy(false);
     }
-    setBody("");
-    await load();
   }
 
   async function reveal() {
     setBusy(true);
     setError(null);
-    const { error: revealError } = await createBrowserSupabase().rpc("cm_toggle_after_dark_reveal", { p_match_id: match.match_id });
-    setBusy(false);
-    if (revealError) {
-      setError(errorText(revealError));
-      return;
+    try {
+      const { error: revealError } = await createBrowserSupabase().rpc("cm_toggle_after_dark_reveal", { p_match_id: match.match_id });
+      if (revealError) {
+        setError(errorText(revealError));
+        return;
+      }
+      onUpdated();
+    } catch (cause) {
+      setError(errorText(cause));
+    } finally {
+      setBusy(false);
     }
-    onUpdated();
   }
 
   return (

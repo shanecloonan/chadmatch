@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { RequireProfile, useAuth } from "@/components/auth-provider";
+import { hardNavigate } from "@/lib/navigate";
 import { AppShell } from "@/components/app-shell";
 import { Portrait } from "@/components/portrait";
 import { BellCurve } from "@/components/bell-curve";
@@ -19,7 +18,6 @@ import type { FaceScanRow, ScoreVisibility } from "@/lib/types";
 
 function ProfileScreen() {
   const { profile, userId, refresh, signOut, email } = useAuth();
-  const router = useRouter();
   const initial = cmToFeetInches(profile?.height_cm);
   const [name, setName] = useState(profile?.display_name ?? "");
   const [city, setCity] = useState(profile?.city ?? "");
@@ -48,9 +46,14 @@ function ProfileScreen() {
 
   async function savePool(next: ScoreVisibility) {
     if (!userId || !profile) return;
-    const { error: updateError } = await createBrowserSupabase().from("cm_profiles").update({ score_visibility: next }).eq("id", userId);
-    if (updateError) setError(errorText(updateError));
-    else await refresh();
+    setError(null);
+    try {
+      const { error: updateError } = await createBrowserSupabase().from("cm_profiles").update({ score_visibility: next }).eq("id", userId);
+      if (updateError) setError(errorText(updateError));
+      else await refresh();
+    } catch (cause) {
+      setError(errorText(cause));
+    }
   }
 
   async function save(event: React.FormEvent) {
@@ -65,22 +68,27 @@ function ProfileScreen() {
     if (!lbs || lbs < 70 || lbs > 600) return setError("Weight needs to be between 70 and 600 lbs.");
     setBusy(true);
     setSaved(false);
-    const { error: updateError } = await createBrowserSupabase().from("cm_profiles").update({
-      display_name: name.trim(),
-      city: city.trim(),
-      region: region.trim(),
-      bio: bio.trim() || null,
-      height_cm: height,
-      weight_lbs: lbs,
-      lat: coords && Number.isFinite(coords.lat) ? coords.lat : null,
-      lng: coords && Number.isFinite(coords.lng) ? coords.lng : null,
-    }).eq("id", userId);
-    setBusy(false);
-    if (updateError) setError(errorText(updateError));
-    else {
-      setError(null);
-      setSaved(true);
-      await refresh();
+    setError(null);
+    try {
+      const { error: updateError } = await createBrowserSupabase().from("cm_profiles").update({
+        display_name: name.trim(),
+        city: city.trim(),
+        region: region.trim(),
+        bio: bio.trim() || null,
+        height_cm: height,
+        weight_lbs: lbs,
+        lat: coords && Number.isFinite(coords.lat) ? coords.lat : null,
+        lng: coords && Number.isFinite(coords.lng) ? coords.lng : null,
+      }).eq("id", userId);
+      if (updateError) setError(errorText(updateError));
+      else {
+        setSaved(true);
+        await refresh();
+      }
+    } catch (cause) {
+      setError(errorText(cause));
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -115,7 +123,7 @@ function ProfileScreen() {
         ) : null}
         <div className="rounded-3xl bg-blush p-4">
           <p className="text-sm font-semibold">{expiresIn > 0 ? `Scan expires in ${formatDuration(expiresIn)}` : "Your live scan needs a refresh."}</p>
-          <Link href="/scan" className="btn btn-primary mt-3 w-full">Re-Scan Now</Link>
+          <a href="/scan" className="btn btn-primary mt-3 w-full">Re-Scan Now</a>
         </div>
         <div className="grid grid-cols-2 gap-2">
           {(["public", "private"] as const).map((pool) => (
@@ -127,10 +135,7 @@ function ProfileScreen() {
           <Field label="City"><input value={city} onChange={(event) => setCity(event.target.value)} /></Field>
           <Field label="State / region"><input value={region} onChange={(event) => setRegion(event.target.value)} /></Field>
         </div>
-        <LocationButton onFix={(fix) => {
-          if (!Number.isFinite(fix.lat)) setError("Location permission was blocked.");
-          else setCoords(fix);
-        }} />
+        <LocationButton onFix={setCoords} />
         <StatureFields feet={feet} inches={inches} weight={weight} onFeet={setFeet} onInches={setInches} onWeight={setWeight} />
         <Field label="Bio"><textarea value={bio} maxLength={500} onChange={(event) => setBio(event.target.value)} /></Field>
         {error ? <Notice>{error}</Notice> : null}
@@ -147,7 +152,18 @@ function ProfileScreen() {
             </div>
           ))}
         </section>
-        <Button type="button" variant="danger" className="w-full" onClick={() => { void signOut().then(() => router.replace("/")); }}>Sign out</Button>
+        <Button type="button" variant="danger" className="w-full" onClick={() => {
+          void (async () => {
+            try {
+              await Promise.race([
+                signOut(),
+                new Promise((resolve) => window.setTimeout(resolve, 6000)),
+              ]);
+            } finally {
+              hardNavigate("/");
+            }
+          })();
+        }}>Sign out</Button>
       </div>
     </AppShell>
   );

@@ -17,23 +17,32 @@ export function RateControl({
   const [value, setValue] = useState(initial ?? 7);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  const [problem, setProblem] = useState(false);
 
   async function cast() {
     setBusy(true);
     setNote(null);
-    const score = Math.round(Math.min(10, Math.max(1, value)) * 10) / 10;
-    const { data, error } = await createBrowserSupabase().rpc("cm_cast_score_vote", { p_target_id: targetId, p_score: score });
-    setBusy(false);
-    if (error) {
-      setNote(errorText(error));
-      return;
+    setProblem(false);
+    try {
+      const score = Math.round(Math.min(10, Math.max(1, value)) * 10) / 10;
+      const { data, error } = await createBrowserSupabase().rpc("cm_cast_score_vote", { p_target_id: targetId, p_score: score });
+      if (error) {
+        setProblem(true);
+        setNote(errorText(error));
+        return;
+      }
+      const row = Array.isArray(data) ? data[0] : data;
+      const peoples = row?.peoples_score == null ? null : Number(row.peoples_score);
+      const count = row?.peoples_vote_count == null ? null : Number(row.peoples_vote_count);
+      const mine = row?.my_vote == null ? score : Number(row.my_vote);
+      onRated?.({ peoples_score: Number.isFinite(peoples as number) ? peoples : null, peoples_vote_count: count, my_vote: mine });
+      setNote(peoples == null ? "Saved. Crowd scores stay hidden in the Private pool." : `People's ${formatScore(peoples)} · ${count ?? 0} votes`);
+    } catch (cause) {
+      setProblem(true);
+      setNote(errorText(cause));
+    } finally {
+      setBusy(false);
     }
-    const row = Array.isArray(data) ? data[0] : data;
-    const peoples = row?.peoples_score == null ? null : Number(row.peoples_score);
-    const count = row?.peoples_vote_count == null ? null : Number(row.peoples_vote_count);
-    const mine = row?.my_vote == null ? score : Number(row.my_vote);
-    onRated?.({ peoples_score: Number.isFinite(peoples as number) ? peoples : null, peoples_vote_count: count, my_vote: mine });
-    setNote(peoples == null ? "Saved. Crowd scores stay hidden in the Private pool." : `People's ${formatScore(peoples)} · ${count ?? 0} votes`);
   }
 
   return (
@@ -55,7 +64,7 @@ export function RateControl({
       <Button type="button" className="w-full" onClick={() => void cast()} disabled={busy}>
         {busy ? "Saving" : initial ? "Update rating" : "Rate"}
       </Button>
-      {note ? <p className="text-xs text-muted">{note}</p> : null}
+      {note ? <p className={`text-xs ${problem ? "text-rose-700" : "text-muted"}`}>{note}</p> : null}
     </div>
   );
 }

@@ -55,28 +55,34 @@ export function AfterDarkSettings({ variant = "profile" }: { variant?: "profile"
     setBusy(true);
     setError(null);
     setSaved(false);
-    const trimmedAlias = next.alias.trim().slice(0, 40);
-    const trimmedHeadline = next.headline.trim().slice(0, 140);
-    const { error: updateError } = await createBrowserSupabase().from("cm_profiles").update({
-      after_dark_enabled: next.enabled,
-      after_dark_linked: next.linked,
-      after_dark_alias: trimmedAlias || null,
-      after_dark_headline: trimmedHeadline || null,
-      after_dark_photo_path: next.photoPath,
-    }).eq("id", userId);
-    setBusy(false);
-    if (updateError) {
-      setError(errorText(updateError));
+    try {
+      const trimmedAlias = next.alias.trim().slice(0, 40);
+      const trimmedHeadline = next.headline.trim().slice(0, 140);
+      const { error: updateError } = await createBrowserSupabase().from("cm_profiles").update({
+        after_dark_enabled: next.enabled,
+        after_dark_linked: next.linked,
+        after_dark_alias: trimmedAlias || null,
+        after_dark_headline: trimmedHeadline || null,
+        after_dark_photo_path: next.photoPath,
+      }).eq("id", userId);
+      if (updateError) {
+        setError(errorText(updateError));
+        return false;
+      }
+      setAlias(trimmedAlias);
+      setHeadline(trimmedHeadline);
+      setEnabled(next.enabled);
+      setLinked(next.linked);
+      setPhotoPath(next.photoPath);
+      setSaved(true);
+      await refresh();
+      return true;
+    } catch (cause) {
+      setError(errorText(cause));
       return false;
+    } finally {
+      setBusy(false);
     }
-    setAlias(trimmedAlias);
-    setHeadline(trimmedHeadline);
-    setEnabled(next.enabled);
-    setLinked(next.linked);
-    setPhotoPath(next.photoPath);
-    setSaved(true);
-    await refresh();
-    return true;
   }
 
   async function addPhoto(file: File) {
@@ -94,18 +100,23 @@ export function AfterDarkSettings({ variant = "profile" }: { variant?: "profile"
     setError(null);
     const path = `${userId}/after-dark/${crypto.randomUUID()}.${ext}`;
     const supabase = createBrowserSupabase();
-    const { error: uploadError } = await supabase.storage.from("cm-scans").upload(path, file, { contentType: file.type, upsert: false });
-    if (uploadError) {
+    try {
+      const { error: uploadError } = await supabase.storage.from("cm-scans").upload(path, file, { contentType: file.type, upsert: false });
+      if (uploadError) {
+        setError(errorText(uploadError));
+        return;
+      }
+      const previous = photoPath;
+      const ok = await persist(draft({ photoPath: path }));
+      if (ok && previous && previous !== path) {
+        await supabase.storage.from("cm-scans").remove([previous]);
+      }
+      if (!ok) await supabase.storage.from("cm-scans").remove([path]);
+    } catch (cause) {
+      setError(errorText(cause));
+    } finally {
       setBusy(false);
-      setError(errorText(uploadError));
-      return;
     }
-    const previous = photoPath;
-    const ok = await persist(draft({ photoPath: path }));
-    if (ok && previous && previous !== path) {
-      await supabase.storage.from("cm-scans").remove([previous]);
-    }
-    if (!ok) await supabase.storage.from("cm-scans").remove([path]);
   }
 
   async function removePhoto() {

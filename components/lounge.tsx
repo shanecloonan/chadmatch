@@ -22,21 +22,29 @@ export function Lounge() {
   const lastTap = useRef(0);
 
   const load = useCallback(async () => {
-    const supabase = createBrowserSupabase();
-    const { data, error: feedError } = await supabase.rpc("cm_get_lounge_feed", { p_limit: 60 });
-    if (feedError) {
-      setError(errorText(feedError));
-      return;
+    try {
+      const supabase = createBrowserSupabase();
+      const { data, error: feedError } = await supabase.rpc("cm_get_lounge_feed", { p_limit: 60 });
+      if (feedError) {
+        setError(errorText(feedError));
+        return;
+      }
+      const feed = ((data ?? []) as LoungeMessage[]).slice().sort((a, b) => +new Date(a.created_at) - +new Date(b.created_at));
+      setMessages(feed);
+      const ids = feed.map((item) => item.id);
+      if (!ids.length) {
+        setReactions([]);
+        return;
+      }
+      const { data: hearts, error: heartError } = await supabase.from("cm_lounge_reactions").select("id, message_id, user_id, emoji, created_at").in("message_id", ids);
+      if (heartError) {
+        setError(errorText(heartError));
+        return;
+      }
+      setReactions((hearts ?? []) as ReactionRow[]);
+    } catch (cause) {
+      setError(errorText(cause));
     }
-    const feed = ((data ?? []) as LoungeMessage[]).slice().sort((a, b) => +new Date(a.created_at) - +new Date(b.created_at));
-    setMessages(feed);
-    const ids = feed.map((item) => item.id);
-    if (!ids.length) {
-      setReactions([]);
-      return;
-    }
-    const { data: hearts } = await supabase.from("cm_lounge_reactions").select("id, message_id, user_id, emoji, created_at").in("message_id", ids);
-    setReactions((hearts ?? []) as ReactionRow[]);
   }, []);
 
   useEffect(() => {
@@ -76,31 +84,51 @@ export function Lounge() {
 
   async function send() {
     const text = body.trim();
-    if (!text || !userId) return;
+    if (!text || !userId || sending) return;
     setSending(true);
     setError(null);
-    const { error: insertError } = await createBrowserSupabase().from("cm_lounge_messages").insert({
-      sender_id: userId,
-      body: text.slice(0, 1000),
-      reply_to_id: reply?.id ?? null,
-    });
-    setSending(false);
-    if (insertError) {
-      setError(errorText(insertError));
-      return;
+    try {
+      const { error: insertError } = await createBrowserSupabase().from("cm_lounge_messages").insert({
+        sender_id: userId,
+        body: text.slice(0, 1000),
+        reply_to_id: reply?.id ?? null,
+      });
+      if (insertError) {
+        setError(errorText(insertError));
+        return;
+      }
+      setBody("");
+      setReply(null);
+      await load();
+    } catch (cause) {
+      setError(errorText(cause));
+    } finally {
+      setSending(false);
     }
-    setBody("");
-    setReply(null);
-    await load();
   }
 
   async function toggleHeart(messageId: string) {
     if (!userId) return;
-    const supabase = createBrowserSupabase();
-    const mine = reactions.find((item) => item.message_id === messageId && item.user_id === userId && item.emoji === "heart");
-    if (mine) await supabase.from("cm_lounge_reactions").delete().eq("id", mine.id);
-    else await supabase.from("cm_lounge_reactions").insert({ message_id: messageId, user_id: userId, emoji: "heart" });
-    await load();
+    try {
+      const supabase = createBrowserSupabase();
+      const mine = reactions.find((item) => item.message_id === messageId && item.user_id === userId && item.emoji === "heart");
+      if (mine) {
+        const { error: deleteError } = await supabase.from("cm_lounge_reactions").delete().eq("id", mine.id);
+        if (deleteError) {
+          setError(errorText(deleteError));
+          return;
+        }
+      } else {
+        const { error: insertError } = await supabase.from("cm_lounge_reactions").insert({ message_id: messageId, user_id: userId, emoji: "heart" });
+        if (insertError) {
+          setError(errorText(insertError));
+          return;
+        }
+      }
+      await load();
+    } catch (cause) {
+      setError(errorText(cause));
+    }
   }
 
   return (

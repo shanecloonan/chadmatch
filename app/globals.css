@@ -22,9 +22,17 @@ body {
   text-rendering: optimizeLegibility;
 }
 ::selection { background: #ffd5e6; color: var(--color-ink); }
-button, a, input, textarea, select { font: inherit; }
+button, a, input, textarea, select, label { font: inherit; touch-action: manipulation; }
 button { cursor: pointer; }
 img { max-width: 100%; }
+video::-webkit-media-controls,
+video::-webkit-media-controls-start-playback-button,
+video::-webkit-media-controls-play-button {
+  display: none !important;
+  -webkit-appearance: none;
+  opacity: 0;
+  pointer-events: none;
+}
 
 .app-bg { background: #fff5f8; }
 .app-frame {
@@ -33,6 +41,9 @@ img { max-width: 100%; }
   width: 100%;
   max-width: 480px;
   height: 100dvh;
+  max-height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
   flex-direction: column;
   background: white;
 }
@@ -40,6 +51,7 @@ img { max-width: 100%; }
   .app-bg { min-height: 100dvh; padding: 20px 0; }
   .app-frame {
     height: calc(100dvh - 40px);
+    max-height: calc(100dvh - 40px);
     border: 1px solid #fce8f0;
     border-radius: 32px;
     box-shadow: 0 30px 80px rgba(255, 45, 120, 0.14);
@@ -92,7 +104,7 @@ img { max-width: 100%; }
   color: var(--color-ink);
 }
 .chip-pink { background: #fff0f6; color: #c2185b; }
-.chip-dark { background: rgba(0, 0, 0, 0.45); color: white; backdrop-filter: blur(8px); }
+.chip-dark { background: rgba(0, 0, 0, 0.55); color: white; }
 
 .landing { color: var(--color-ink); background: white; }
 .landing .wrap { width: min(1120px, calc(100% - 40px)); margin: 0 auto; }
