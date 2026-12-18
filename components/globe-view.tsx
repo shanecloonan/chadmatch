@@ -3,8 +3,11 @@
 import { useEffect, useMemo, useRef } from "react";
 import type { GlobePin } from "@/lib/types";
 import { formatPlace } from "@/lib/format";
+import { Copy } from "@/components/copy";
+import { useSiteCopy } from "@/components/SiteCopyProvider";
 
 export function GlobeView({ pins }: { pins: GlobePin[] }) {
+  const { t } = useSiteCopy();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const markerKey = pins.map((pin) => `${pin.approx_lat}:${pin.approx_lng}:${pin.member_count}`).join("|");
   const markers = useMemo(
@@ -87,16 +90,16 @@ export function GlobeView({ pins }: { pins: GlobePin[] }) {
 
   return (
     <div className="space-y-4">
-      <canvas ref={canvasRef} className="aspect-square w-full cursor-grab rounded-full" aria-label="Globe of approximate member cities" />
+      <canvas ref={canvasRef} className="aspect-square w-full cursor-grab rounded-full" aria-label={t("discover.globe.aria")} />
       <ul className="space-y-2">
         {pins.map((pin) => (
           <li key={`${pin.city}-${pin.region}-${pin.member_count}`} className="flex items-center justify-between rounded-2xl bg-blush px-3 py-2 text-sm">
-            <span className="font-semibold">{formatPlace(pin.city, pin.region) || "Unnamed city"}</span>
-            <span className="text-muted">{pin.member_count} {pin.member_count === 1 ? "member" : "members"}</span>
+            <span className="font-semibold">{formatPlace(pin.city, pin.region) || <Copy k="shared.unnamedCity" />}</span>
+            <span className="text-muted"><Copy k="discover.globe.count" vars={{ n: pin.member_count, label: t(pin.member_count === 1 ? "discover.globe.member" : "discover.globe.members") }} /></span>
           </li>
         ))}
       </ul>
-      <p className="text-xs leading-relaxed text-muted">Pins are city clusters rounded to about 7 miles. Exact coordinates are never shown.</p>
+      <p className="text-xs leading-relaxed text-muted"><Copy k="discover.globe.note" /></p>
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { catalogDefault, defaultCopy, type CopyFn, type SiteCopyKey } from "@/lib/site-copy";
 import type { AuditCounts, DiscoverProfile } from "@/lib/types";
 
 export function num(value: number | string | null | undefined): number | null {
@@ -32,32 +33,36 @@ export function formatHeight(cm: number | null | undefined) {
   return `${parts.feet}'${parts.inches}"`;
 }
 
-export function formatStature(cm: number | null | undefined, lbs: number | null | undefined) {
-  return [formatHeight(cm), lbs ? `${lbs} lbs` : null].filter(Boolean).join(" · ");
+export function formatStature(cm: number | null | undefined, lbs: number | null | undefined, t: CopyFn = defaultCopy) {
+  const height = formatHeight(cm);
+  const weight = lbs ? t("shared.pounds", { n: lbs }) : null;
+  if (height && weight) return t("shared.statureBoth", { height, weight });
+  return height || weight || "";
 }
 
-function traitPhrase(label: string, accurate: number, low: number, high: number, lowText: string, highText: string, total: number) {
-  if (low > accurate && low >= high) return `${label}: ${lowText}`;
-  if (high > accurate && high > low) return `${label}: ${highText}`;
-  return `${label}: ${Math.round((accurate / Math.max(total, 1)) * 100)}% accurate`;
+function traitPhrase(t: CopyFn, labelKey: SiteCopyKey, accurate: number, low: number, high: number, lowKey: SiteCopyKey, highKey: SiteCopyKey, total: number) {
+  const label = t(labelKey);
+  if (low > accurate && low >= high) return t("shared.audit.line", { label, detail: t(lowKey) });
+  if (high > accurate && high > low) return t("shared.audit.line", { label, detail: t(highKey) });
+  return t("shared.audit.accurate", { label, percent: Math.round((accurate / Math.max(total, 1)) * 100) });
 }
 
-export function auditSummary(audit: AuditCounts) {
+export function auditSummary(audit: AuditCounts, t: CopyFn = defaultCopy) {
   const total = audit.audit_total ?? 0;
   if (total <= 0) return null;
-  const height = traitPhrase("Height", audit.height_accurate ?? 0, audit.height_shorter ?? 0, audit.height_taller ?? 0, "Shorter than stated", "Taller than stated", total);
-  const weight = traitPhrase("Weight", audit.weight_accurate ?? 0, audit.weight_lighter ?? 0, audit.weight_heavier ?? 0, "Lighter than stated", "Heavier than stated", total);
-  return `${height} · ${weight} (${total} check${total === 1 ? "" : "s"})`;
+  const height = traitPhrase(t, "shared.audit.height", audit.height_accurate ?? 0, audit.height_shorter ?? 0, audit.height_taller ?? 0, "shared.audit.shorter", "shared.audit.taller", total);
+  const weight = traitPhrase(t, "shared.audit.weight", audit.weight_accurate ?? 0, audit.weight_lighter ?? 0, audit.weight_heavier ?? 0, "shared.audit.lighter", "shared.audit.heavier", total);
+  return t("shared.audit.summary", { height, weight, total, checks: t(total === 1 ? "shared.audit.check" : "shared.audit.checks") });
 }
 
 export function formatPlace(city?: string | null, region?: string | null) {
   return [city, region].filter(Boolean).join(", ");
 }
 
-export function distanceLabel(miles: number | null | undefined, city?: string | null, region?: string | null) {
-  if (miles == null) return formatPlace(city, region) || "City not shared";
-  if (miles <= 2) return "~2 mi away";
-  return `${miles} mi away`;
+export function distanceLabel(miles: number | null | undefined, city?: string | null, region?: string | null, t: CopyFn = defaultCopy) {
+  if (miles == null) return formatPlace(city, region) || t("shared.cityNotShared");
+  if (miles <= 2) return t("shared.aboutTwoMiles");
+  return t("shared.milesAway", { miles });
 }
 
 export type DistanceBand = "nearby" | "local" | "metro" | "further";
@@ -70,10 +75,17 @@ export function distanceBand(miles: number | null | undefined): DistanceBand {
 }
 
 export const BAND_LABEL: Record<DistanceBand, string> = {
-  nearby: "Nearby · ≤10 mi",
-  local: "Local · 10–25 mi",
-  metro: "Metro · 25–50 mi",
-  further: "Further out",
+  nearby: catalogDefault("discover.band.nearby"),
+  local: catalogDefault("discover.band.local"),
+  metro: catalogDefault("discover.band.metro"),
+  further: catalogDefault("discover.band.further"),
+};
+
+export const BAND_COPY: Record<DistanceBand, SiteCopyKey> = {
+  nearby: "discover.band.nearby",
+  local: "discover.band.local",
+  metro: "discover.band.metro",
+  further: "discover.band.further",
 };
 
 export function groupByDistance<T extends { distance_miles: number | null }>(rows: T[]) {
@@ -116,33 +128,43 @@ export function dropWindow(now = new Date()) {
   return { phase: "waiting" as const, opens, closes };
 }
 
-export function formatWhen(iso: string) {
+export function formatWhen(iso: string, t: CopyFn = defaultCopy) {
   const date = new Date(iso);
   const diff = Date.now() - date.getTime();
-  if (diff < 60_000) return "now";
-  if (diff < 3_600_000) return `${Math.floor(diff / 60_000)}m`;
-  if (diff < 86_400_000) return `${Math.floor(diff / 3_600_000)}h`;
+  if (diff < 60_000) return t("shared.justNow");
+  if (diff < 3_600_000) return t("shared.minutesShort", { n: Math.floor(diff / 60_000) });
+  if (diff < 86_400_000) return t("shared.hoursShort", { n: Math.floor(diff / 3_600_000) });
   return date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
 
-export function errorText(error: unknown) {
-  if (error && typeof error === "object" && "message" in error && typeof error.message === "string") {
+const KNOWN_ERRORS = {
+  "The clip took too long to load.": "scan.err.clipSlow",
+  "Could not read that clip.": "scan.err.clipRead",
+  "Could not capture the poster": "scan.err.poster",
+  "Face check couldn't load": "scan.err.faceLoad",
+} as const satisfies Record<string, SiteCopyKey>;
+
+export function errorText(error: unknown, t: CopyFn = defaultCopy) {
+  if (error && typeof error === "object" && "message" in error && typeof error.message === "string" && error.message) {
+    if (Object.prototype.hasOwnProperty.call(KNOWN_ERRORS, error.message)) {
+      return t(KNOWN_ERRORS[error.message as keyof typeof KNOWN_ERRORS]);
+    }
     return error.message;
   }
-  return "Something went wrong. Try again.";
+  return t("shared.errorGeneric");
 }
 
 export function pairIds(a: string, b: string) {
   return a < b ? { user_a: a, user_b: b } : { user_a: b, user_b: a };
 }
 
-export function personAgeLine(person: Pick<DiscoverProfile, "birth_year" | "city" | "region" | "distance_miles">) {
-  return [ageFromYear(person.birth_year), distanceLabel(person.distance_miles, person.city, person.region)].filter(Boolean).join(" · ");
+export function personAgeLine(person: Pick<DiscoverProfile, "birth_year" | "city" | "region" | "distance_miles">, t: CopyFn = defaultCopy) {
+  return [ageFromYear(person.birth_year), distanceLabel(person.distance_miles, person.city, person.region, t)].filter(Boolean).join(" · ");
 }
 
-export function auditUnlock(createdAt: string) {
+export function auditUnlock(createdAt: string, t: CopyFn = defaultCopy) {
   const remaining = new Date(createdAt).getTime() + 7 * 86_400_000 - Date.now();
-  if (remaining <= 0) return { open: true, label: "Reality Audit" };
+  if (remaining <= 0) return { open: true, label: t("matches.audit.open") };
   const days = Math.max(1, Math.ceil(remaining / 86_400_000));
-  return { open: false, label: `Reality Audit unlocks in ${days} day${days === 1 ? "" : "s"}` };
+  return { open: false, label: t(days === 1 ? "matches.audit.unlockOne" : "matches.audit.unlockMany", { days }) };
 }

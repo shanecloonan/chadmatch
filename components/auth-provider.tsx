@@ -7,6 +7,7 @@ import { destination, isAdmitted, normalizeProfile, profileComplete } from "@/li
 import { hardNavigate } from "@/lib/navigate";
 import { PROFILE_COLUMNS, type Profile } from "@/lib/types";
 import { Loader } from "@/components/ui";
+import { useSiteCopy } from "@/components/SiteCopyProvider";
 
 type AuthValue = {
   ready: boolean;
@@ -129,18 +130,20 @@ export function useAuth() {
 
 export function RequireSession({ children }: { children: React.ReactNode }) {
   const auth = useAuth();
+  const { t } = useSiteCopy();
   const pathname = usePathname();
   useEffect(() => {
     if (auth.ready && auth.configured && !auth.userId && pathname !== "/auth") hardNavigate("/auth");
   }, [auth.ready, auth.configured, auth.userId, pathname]);
   if (!auth.ready) return <Loader />;
-  if (!auth.configured) return <Loader label="Supabase is not configured" />;
-  if (!auth.userId) return <Loader label="Taking you to sign in" />;
+  if (!auth.configured) return <Loader label={t("auth.gate.supabase")} />;
+  if (!auth.userId) return <Loader label={t("auth.gate.signIn")} />;
   return children;
 }
 
 export function RequireProfile({ children, admitted = false }: { children: React.ReactNode; admitted?: boolean }) {
   const auth = useAuth();
+  const { t } = useSiteCopy();
   const pathname = usePathname();
   useEffect(() => {
     if (!auth.ready || !auth.configured) return;
@@ -155,9 +158,9 @@ export function RequireProfile({ children, admitted = false }: { children: React
     if (admitted && !isAdmitted(auth.profile) && pathname !== "/scan") hardNavigate("/scan");
   }, [admitted, auth, pathname]);
 
-  if (!auth.configured) return <Loader label="Supabase is not configured" />;
+  if (!auth.configured) return <Loader label={t("auth.gate.supabase")} />;
   if (!auth.ready || !auth.userId || !profileComplete(auth.profile)) return <Loader />;
-  if (admitted && !isAdmitted(auth.profile)) return <Loader label="A current live video opens Discover" />;
+  if (admitted && !isAdmitted(auth.profile)) return <Loader label={t("auth.gate.video")} />;
   return children;
 }
 

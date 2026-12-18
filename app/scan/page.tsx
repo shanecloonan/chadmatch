@@ -6,14 +6,16 @@ import { AppShell } from "@/components/app-shell";
 import { InitialRatingField, roundScore } from "@/components/initial-rating";
 import { LiveVideoCheck, type LiveCapture } from "@/components/live-video-check";
 import { Button, Notice } from "@/components/ui";
+import { Copy, Shown, useCopyText } from "@/components/copy";
 import { preloadFaceDetector } from "@/lib/face-detector";
 import { createBrowserSupabase } from "@/lib/supabase";
-import { errorText, formatDuration, formatScore } from "@/lib/format";
+import { formatDuration, formatScore } from "@/lib/format";
 import { extensionFor } from "@/lib/live-video";
 import { isAdmitted } from "@/lib/profile";
 
 function ScanScreen() {
   const { profile, userId } = useAuth();
+  const { t, report } = useCopyText();
   const needsInitial = profile?.initial_self_score == null;
   const [phase, setPhase] = useState<"intro" | "camera">("intro");
   const [initial, setInitial] = useState(profile?.initial_self_score ?? 6.5);
@@ -61,7 +63,7 @@ function ScanScreen() {
       if (failed >= 0) {
         const stored = jobs.filter((_, index) => !results[index]?.error).map((job) => job.path);
         if (stored.length) await supabase.storage.from("cm-scans").remove(stored);
-        setError(errorText(results[failed]?.error));
+        setError(report(results[failed]?.error));
         return;
       }
       uploaded.push(...jobs.map((job) => job.path));
@@ -72,13 +74,13 @@ function ScanScreen() {
         p_initial_score: needsInitial ? roundScore(initial) : null,
       });
       if (rpcError) {
-        setError(errorText(rpcError));
+        setError(report(rpcError));
         await supabase.storage.from("cm-scans").remove(uploaded);
         return;
       }
       window.location.assign("/discover");
     } catch (cause) {
-      setError(errorText(cause));
+      setError(report(cause));
     } finally {
       setBusy(false);
     }
@@ -89,7 +91,7 @@ function ScanScreen() {
   const admitted = isAdmitted(profile);
 
   return (
-    <AppShell title="Live video">
+    <AppShell title={t("scan.title")}>
       {phase === "camera" ? (
         <LiveVideoCheck
           notice={error}
@@ -104,29 +106,29 @@ function ScanScreen() {
         />
       ) : (
         <div className="space-y-4 px-4 py-5">
-          {error ? <Notice>{error}</Notice> : null}
+          {error ? <Notice><Shown text={error} /></Notice> : null}
           <section className="space-y-3">
             <img src="/chadmatch-logo.jpg" alt="" className="h-14 w-14 rounded-full object-cover" />
-            <h1 className="font-serif text-5xl leading-none">A live video check.</h1>
+            <h1 className="font-serif text-5xl leading-none"><Copy k="scan.headline" /></h1>
             <p className="text-sm leading-relaxed text-body">
-              Twenty seconds on camera: look straight, turn left, turn right, then a natural smile and a slight nod. The clip stays locked as Card #1 for 30 days. Nothing is taken from your gallery.
+              <Copy k="scan.lede" />
             </p>
             {admitted ? (
               <p className="text-sm font-semibold">
-                {expiresIn > 0 ? `Your live video is current for ${formatDuration(expiresIn)}.` : "Your live video check needs a refresh."}
+                {expiresIn > 0 ? <Copy k="scan.current" vars={{ duration: formatDuration(expiresIn) }} /> : <Copy k="scan.refresh" />}
               </p>
             ) : (
-              <p className="text-sm font-semibold">A finished live video admits you for 30 days.</p>
+              <p className="text-sm font-semibold"><Copy k="scan.admits" /></p>
             )}
             {needsInitial ? (
               <InitialRatingField value={initial} onChange={setInitial} />
             ) : (
               <p className="text-sm leading-relaxed text-body">
-                Starting rating {formatScore(profile?.initial_self_score)}/10 already counts as 1 vote.
+                <Copy k="scan.starting" vars={{ score: formatScore(profile?.initial_self_score) ?? "" }} />
               </p>
             )}
             <Button type="button" className="w-full" onClick={() => { setError(null); setPhase("camera"); }}>
-              {admitted ? "Re-record live video" : "Begin live video"}
+              {admitted ? <Copy k="scan.rerecord" /> : <Copy k="scan.begin" />}
             </Button>
           </section>
         </div>

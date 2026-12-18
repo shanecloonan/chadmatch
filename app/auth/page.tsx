@@ -3,15 +3,18 @@
 import { useEffect, useState } from "react";
 import { createBrowserSupabase, isSupabaseConfigured } from "@/lib/supabase";
 import { destination, normalizeProfile } from "@/lib/profile";
-import { hardNavigate } from "@/lib/navigate";
+import { hardNavigate, safeInternalPath } from "@/lib/navigate";
 import { PROFILE_COLUMNS, type Profile } from "@/lib/types";
 import { emailConfirmationRedirect } from "@/lib/email-confirm";
-import { errorText } from "@/lib/format";
 import { Frame } from "@/components/app-shell";
 import { Button, Field, Notice } from "@/components/ui";
+import { Copy, Shown, useCopyText } from "@/components/copy";
 
 export default function AuthPage() {
+  const { t, report } = useCopyText();
   const [tab, setTab] = useState<"signup" | "signin">("signup");
+  const [forgot, setForgot] = useState(false);
+  const [nextPath, setNextPath] = useState<string | null>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -19,8 +22,10 @@ export default function AuthPage() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    const mode = new URLSearchParams(window.location.search).get("mode");
+    const params = new URLSearchParams(window.location.search);
+    const mode = params.get("mode");
     if (mode === "signin" || mode === "signup") setTab(mode);
+    setNextPath(safeInternalPath(params.get("next")));
   }, []);
 
   async function routeNext() {
@@ -28,12 +33,12 @@ export default function AuthPage() {
     const { data, error: userError } = await supabase.auth.getUser();
     if (userError) throw userError;
     if (!data.user) {
-      setError("Signed in, but the session was not saved. Tap the button again.");
+      setError(t("auth.err.session"));
       return;
     }
     const { data: row, error: profileError } = await supabase.from("cm_profiles").select(PROFILE_COLUMNS).eq("id", data.user.id).maybeSingle();
     if (profileError) throw profileError;
-    hardNavigate(destination(row ? normalizeProfile(row as Profile) : null));
+    hardNavigate(nextPath || destination(row ? normalizeProfile(row as Profile) : null));
   }
 
   async function submit(event: React.FormEvent) {
@@ -41,15 +46,15 @@ export default function AuthPage() {
     setError(null);
     setInfo(null);
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      setError("Enter a valid email.");
+      setError(t("auth.err.email"));
       return;
     }
     if (password.length < 8) {
-      setError("Use at least 8 characters.");
+      setError(t("auth.err.password"));
       return;
     }
     if (!isSupabaseConfigured()) {
-      setError("Supabase environment variables are not available in this build.");
+      setError(t("auth.err.config"));
       return;
     }
     setBusy(true);
@@ -62,24 +67,52 @@ export default function AuthPage() {
           options: { emailRedirectTo: emailConfirmationRedirect() },
         });
         if (signError) {
-          setError(errorText(signError));
+          setError(report(signError));
           return;
         }
         if (!data.session) {
-          setInfo("Check your email to confirm the account, then sign in.");
+          setInfo(t("auth.info.confirmEmail"));
           setTab("signin");
           return;
         }
       } else {
         const { error: signError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
         if (signError) {
-          setError(errorText(signError));
+          setError(report(signError));
           return;
         }
       }
       await routeNext();
     } catch (cause) {
-      setError(errorText(cause));
+      setError(report(cause));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function sendReset(event: React.FormEvent) {
+    event.preventDefault();
+    setError(null);
+    setInfo(null);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setError(t("auth.err.email"));
+      return;
+    }
+    if (!isSupabaseConfigured()) {
+      setError(t("auth.err.config"));
+      return;
+    }
+    setBusy(true);
+    try {
+      const redirectTo = `${window.location.origin}/auth/callback`;
+      const { error: resetError } = await createBrowserSupabase().auth.resetPasswordForEmail(email.trim(), { redirectTo });
+      if (resetError) {
+        setError(report(resetError));
+        return;
+      }
+      setInfo(t("auth.forgot.sent"));
+    } catch (cause) {
+      setError(report(cause));
     } finally {
       setBusy(false);
     }
@@ -87,23 +120,39 @@ export default function AuthPage() {
 
   return (
     <Frame>
-      <form onSubmit={(event) => void submit(event)} className="flex min-h-full flex-col px-5 py-8">
-        <a href="/" className="mx-auto"><img src="/chadmatch-logo.jpg" alt="Chad Match" className="h-20 w-20 rounded-full object-cover" /></a>
-        <h1 className="mt-4 text-center font-serif text-5xl">Welcome in.</h1>
-        <p className="mt-2 text-center text-sm text-body">Men meet women. A live video check comes right after your profile.</p>
-        <div className="mt-6 grid grid-cols-2 rounded-full bg-blush p-1">
-          {(["signup", "signin"] as const).map((item) => (
-            <button key={item} type="button" onClick={() => { setTab(item); setError(null); setInfo(null); }} className={`h-10 rounded-full text-sm font-semibold ${tab === item ? "bg-white shadow-sm" : "text-muted"}`}>
-              {item === "signup" ? "Sign Up" : "Sign In"}
-            </button>
-          ))}
-        </div>
+      <form onSubmit={(event) => void (forgot ? sendReset(event) : submit(event))} className="flex min-h-full flex-col px-5 py-8">
+        <a href="/" className="mx-auto"><img src="/chadmatch-logo.jpg" alt={t("meta.logoAlt")} className="h-20 w-20 rounded-full object-cover" /></a>
+        <h1 className="mt-4 text-center font-serif text-5xl">{forgot ? <Copy k="auth.forgot.title" /> : <Copy k="auth.welcome" />}</h1>
+        <p className="mt-2 text-center text-sm text-body">{forgot ? <Copy k="auth.forgot.body" /> : <Copy k="auth.lede" />}</p>
+        {forgot ? null : (
+          <div className="mt-6 grid grid-cols-2 rounded-full bg-blush p-1">
+            {(["signup", "signin"] as const).map((item) => (
+              <button key={item} type="button" onClick={() => { setTab(item); setError(null); setInfo(null); }} className={`h-10 rounded-full text-sm font-semibold ${tab === item ? "bg-white shadow-sm" : "text-muted"}`}>
+                {item === "signup" ? <Copy k="nav.signUp" /> : <Copy k="nav.signIn" />}
+              </button>
+            ))}
+          </div>
+        )}
         <div className="mt-6 space-y-3">
-          <Field label="Email"><input type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} required /></Field>
-          <Field label="Password"><input type="password" autoComplete={tab === "signup" ? "new-password" : "current-password"} value={password} onChange={(event) => setPassword(event.target.value)} required /></Field>
-          {error ? <Notice>{error}</Notice> : null}
-          {info ? <Notice tone="ok">{info}</Notice> : null}
-          <Button type="submit" className="w-full" disabled={busy}>{busy ? "Please wait" : tab === "signup" ? "Create account" : "Sign in"}</Button>
+          <Field label={t("auth.email")}><input type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} required /></Field>
+          {forgot ? null : (
+            <Field label={t("auth.password")}><input type="password" autoComplete={tab === "signup" ? "new-password" : "current-password"} value={password} onChange={(event) => setPassword(event.target.value)} required /></Field>
+          )}
+          {tab === "signin" && !forgot ? (
+            <button type="button" className="text-sm font-semibold text-pink" onClick={() => { setForgot(true); setError(null); setInfo(null); }}>
+              <Copy k="auth.forgot.link" />
+            </button>
+          ) : null}
+          {error ? <Notice><Shown text={error} /></Notice> : null}
+          {info ? <Notice tone="ok"><Shown text={info} /></Notice> : null}
+          <Button type="submit" className="w-full" disabled={busy}>
+            {busy ? <Copy k="nav.pleaseWait" /> : forgot ? <Copy k="auth.forgot.send" /> : tab === "signup" ? <Copy k="nav.createAccount" /> : <Copy k="nav.signInSubmit" />}
+          </Button>
+          {forgot ? (
+            <Button type="button" variant="ghost" className="w-full" onClick={() => { setForgot(false); setError(null); setInfo(null); }}>
+              <Copy k="auth.forgot.back" />
+            </Button>
+          ) : null}
         </div>
       </form>
     </Frame>

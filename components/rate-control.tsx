@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import { createBrowserSupabase } from "@/lib/supabase";
-import { errorText, formatScore } from "@/lib/format";
+import { formatScore } from "@/lib/format";
 import { Button } from "@/components/ui";
+import { Copy, Resolved, Shown, useCopyText } from "@/components/copy";
 
 export function RateControl({
   targetId,
@@ -14,6 +15,7 @@ export function RateControl({
   initial?: number | null;
   onRated?: (result: { peoples_score: number | null; peoples_vote_count: number | null; my_vote: number | null }) => void;
 }) {
+  const { t, report } = useCopyText();
   const [value, setValue] = useState(initial ?? 7);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
@@ -28,7 +30,7 @@ export function RateControl({
       const { data, error } = await createBrowserSupabase().rpc("cm_cast_score_vote", { p_target_id: targetId, p_score: score });
       if (error) {
         setProblem(true);
-        setNote(errorText(error));
+        setNote(report(error));
         return;
       }
       const row = Array.isArray(data) ? data[0] : data;
@@ -36,10 +38,10 @@ export function RateControl({
       const count = row?.peoples_vote_count == null ? null : Number(row.peoples_vote_count);
       const mine = row?.my_vote == null ? score : Number(row.my_vote);
       onRated?.({ peoples_score: Number.isFinite(peoples as number) ? peoples : null, peoples_vote_count: count, my_vote: mine });
-      setNote(peoples == null ? "Saved. Crowd scores stay hidden in the Private pool." : `People's ${formatScore(peoples)} · ${count ?? 0} votes`);
+      setNote(peoples == null ? t("discover.rate.privateSaved") : t("discover.rate.saved", { score: formatScore(peoples) ?? "", count: count ?? 0 }));
     } catch (cause) {
       setProblem(true);
-      setNote(errorText(cause));
+      setNote(report(cause));
     } finally {
       setBusy(false);
     }
@@ -48,11 +50,11 @@ export function RateControl({
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between text-sm font-semibold">
-        <span>Rate /10</span>
+        <span><Copy k="discover.rate.label" /></span>
         <span className="font-serif text-2xl leading-none">{value.toFixed(1)}</span>
       </div>
       <input
-        aria-label="People's Rating"
+        aria-label={t("discover.rate.aria")}
         type="range"
         min={1}
         max={10}
@@ -62,9 +64,9 @@ export function RateControl({
         className="w-full accent-pink"
       />
       <Button type="button" className="w-full" onClick={() => void cast()} disabled={busy}>
-        {busy ? "Saving" : initial ? "Update rating" : "Rate"}
+        {busy ? <Copy k="nav.saving" /> : initial ? <Copy k="nav.updateRating" /> : <Copy k="nav.rate" />}
       </Button>
-      {note ? <p className={`text-xs ${problem ? "text-rose-700" : "text-muted"}`}>{note}</p> : null}
+      {note ? <p className={`text-xs ${problem ? "text-rose-700" : "text-muted"}`}>{problem ? <Shown text={note} /> : <Resolved>{note}</Resolved>}</p> : null}
     </div>
   );
 }

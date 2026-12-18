@@ -7,14 +7,16 @@ import { Frame } from "@/components/app-shell";
 import { LocationButton, StatureFields } from "@/components/profile-fields";
 import { InitialRatingField, roundScore } from "@/components/initial-rating";
 import { Button, Field, Notice } from "@/components/ui";
+import { Copy, Shown, useCopyText } from "@/components/copy";
 import { createBrowserSupabase } from "@/lib/supabase";
-import { cmToFeetInches, errorText, feetInchesToCm } from "@/lib/format";
+import { cmToFeetInches, feetInchesToCm } from "@/lib/format";
 import type { Gender, ScoreVisibility } from "@/lib/types";
 
 const yearNow = new Date().getFullYear();
 
 function OnboardingForm() {
   const { profile, userId, refresh } = useAuth();
+  const { t, report } = useCopyText();
   const initial = cmToFeetInches(profile?.height_cm);
   const [name, setName] = useState(profile?.display_name ?? "");
   const [gender, setGender] = useState<Gender | "">(profile?.gender ?? "");
@@ -47,14 +49,14 @@ function OnboardingForm() {
     if (!userId) return;
     const birth = Number(year);
     const lbs = Number(weight);
-    if (feet == null || inches == null) return setError("Add your height.");
+    if (feet == null || inches == null) return setError(t("onboarding.err.height"));
     const height = feetInchesToCm(feet, inches);
-    if (name.trim().length < 2) return setError("Add a display name.");
-    if (gender !== "man" && gender !== "woman") return setError("Choose Man or Woman. Matching is male-female only.");
-    if (!birth || birth > yearNow - 18 || birth < 1900) return setError("You need to be 18 or older.");
-    if (!city.trim() || !region.trim()) return setError("Add a city and state or region.");
-    if (height < 120 || height > 230) return setError("Check the height.");
-    if (!lbs || lbs < 70 || lbs > 600) return setError("Weight needs to be between 70 and 600 lbs.");
+    if (name.trim().length < 2) return setError(t("onboarding.err.name"));
+    if (gender !== "man" && gender !== "woman") return setError(t("onboarding.err.gender"));
+    if (!birth || birth > yearNow - 18 || birth < 1900) return setError(t("onboarding.err.age"));
+    if (!city.trim() || !region.trim()) return setError(t("onboarding.err.place"));
+    if (height < 120 || height > 230) return setError(t("onboarding.err.heightCheck"));
+    if (!lbs || lbs < 70 || lbs > 600) return setError(t("onboarding.err.weight"));
     setBusy(true);
     setError(null);
     try {
@@ -77,19 +79,19 @@ function OnboardingForm() {
         : supabase.from("cm_profiles").insert({ id: userId, ...payload, active_mode: "auto" });
       const { error: saveError } = await query;
       if (saveError) {
-        setError(errorText(saveError));
+        setError(report(saveError));
         return;
       }
       const { error: scoreError } = await supabase.rpc("cm_set_initial_score", { p_score: roundScore(initialScore) });
       if (scoreError) {
         await refresh();
-        setError(errorText(scoreError));
+        setError(report(scoreError));
         return;
       }
       await refresh();
       hardNavigate("/scan");
     } catch (cause) {
-      setError(errorText(cause));
+      setError(report(cause));
     } finally {
       setBusy(false);
     }
@@ -99,39 +101,39 @@ function OnboardingForm() {
     <Frame>
       <form onSubmit={(event) => void save(event)} className="space-y-4 px-5 py-6">
         <img src="/chadmatch-logo.jpg" alt="" className="h-12 w-12 rounded-full object-cover" />
-        <h1 className="font-serif text-5xl leading-none">Your profile</h1>
-        <p className="text-sm leading-relaxed text-body">Men match with women, and women match with men. Height and weight are required. The next step is a 20-second live video check.</p>
-        <Field label="Display name"><input value={name} onChange={(event) => setName(event.target.value)} maxLength={40} /></Field>
+        <h1 className="font-serif text-5xl leading-none"><Copy k="onboarding.title" /></h1>
+        <p className="text-sm leading-relaxed text-body"><Copy k="onboarding.lede" /></p>
+        <Field label={t("onboarding.displayName")}><input value={name} onChange={(event) => setName(event.target.value)} maxLength={40} /></Field>
         <div className="grid grid-cols-2 gap-2">
           {(["man", "woman"] as const).map((item) => (
-            <button key={item} type="button" onClick={() => setGender(item)} className={`h-12 rounded-2xl font-semibold ${gender === item ? "bg-ink text-white" : "bg-blush"}`}>{item === "man" ? "Man" : "Woman"}</button>
+            <button key={item} type="button" onClick={() => setGender(item)} className={`h-12 rounded-2xl font-semibold ${gender === item ? "bg-ink text-white" : "bg-blush"}`}>{item === "man" ? <Copy k="onboarding.man" /> : <Copy k="onboarding.woman" />}</button>
           ))}
         </div>
-        <Field label="Birth year">
+        <Field label={t("onboarding.birthYear")}>
           <input inputMode="numeric" value={year} onChange={(event) => setYear(event.target.value.replace(/\D/g, "").slice(0, 4))} placeholder={String(yearNow - 25)} />
         </Field>
         <div className="grid grid-cols-2 gap-2">
-          <Field label="City"><input value={city} onChange={(event) => setCity(event.target.value)} /></Field>
-          <Field label="State / region"><input value={region} onChange={(event) => setRegion(event.target.value)} /></Field>
+          <Field label={t("onboarding.city")}><input value={city} onChange={(event) => setCity(event.target.value)} /></Field>
+          <Field label={t("onboarding.region")}><input value={region} onChange={(event) => setRegion(event.target.value)} /></Field>
         </div>
         <LocationButton onFix={setCoords} />
-        {coords && Number.isFinite(coords.lat) ? <p className="text-xs font-semibold text-pink">Approximate location saved.</p> : null}
+        {coords && Number.isFinite(coords.lat) ? <p className="text-xs font-semibold text-pink"><Copy k="onboarding.locationSaved" /></p> : null}
         <StatureFields feet={feet} inches={inches} weight={weight} onFeet={setFeet} onInches={setInches} onWeight={setWeight} />
-        <Field label="Bio" hint="Optional, short."><textarea value={bio} maxLength={280} onChange={(event) => setBio(event.target.value)} /></Field>
+        <Field label={t("onboarding.bio")} hint={t("onboarding.bioHint")}><textarea value={bio} maxLength={280} onChange={(event) => setBio(event.target.value)} /></Field>
         <div className="grid gap-2">
           {([
-            ["public", "Public Score Pool", "Show your /10 and meet Public members. Cards also show a public Yes / No count of likes and passes."],
-            ["private", "Private Score Pool", "Hide your /10 and Yes / No counts. Your rating still powers Looksmatch with Private members."],
+            ["public", "onboarding.pool.public.title", "onboarding.pool.public.body"],
+            ["private", "onboarding.pool.private.title", "onboarding.pool.private.body"],
           ] as const).map(([id, title, copy]) => (
             <button key={id} type="button" onClick={() => setPool(id)} className={`rounded-2xl p-3 text-left ${pool === id ? "bg-ink text-white" : "bg-blush"}`}>
-              <strong>{title}</strong>
-              <p className="mt-1 text-sm opacity-80">{copy}</p>
+              <strong><Copy k={title} /></strong>
+              <p className="mt-1 text-sm opacity-80"><Copy k={copy} /></p>
             </button>
           ))}
         </div>
         <InitialRatingField value={initialScore} onChange={setInitialScore} disabled={busy} />
-        {error ? <Notice>{error}</Notice> : null}
-        <Button type="submit" className="w-full" disabled={busy}>{busy ? "Saving" : "Continue to live video"}</Button>
+        {error ? <Notice><Shown text={error} /></Notice> : null}
+        <Button type="submit" className="w-full" disabled={busy}>{busy ? <Copy k="nav.saving" /> : <Copy k="onboarding.continue" />}</Button>
       </form>
     </Frame>
   );

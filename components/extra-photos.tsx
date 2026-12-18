@@ -3,8 +3,8 @@
 import { useState } from "react";
 import { Portrait } from "@/components/portrait";
 import { createBrowserSupabase } from "@/lib/supabase";
-import { errorText } from "@/lib/format";
 import { useAuth } from "@/components/auth-provider";
+import { Copy, Shown, useCopyText } from "@/components/copy";
 
 const TYPES: Record<string, string> = {
   "image/jpeg": "jpg",
@@ -14,6 +14,7 @@ const TYPES: Record<string, string> = {
 
 export function ExtraPhotos() {
   const { profile, userId, refresh } = useAuth();
+  const { t, report } = useCopyText();
   const paths = profile?.extra_photo_paths ?? [];
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -29,11 +30,11 @@ export function ExtraPhotos() {
     if (!userId || paths.length >= 3) return;
     const ext = TYPES[file.type];
     if (!ext) {
-      setError("Use a JPEG, PNG, or WebP.");
+      setError(t("dark.err.photoType"));
       return;
     }
     if (file.size > 5_000_000) {
-      setError("Each extra photo needs to be under 5 MB.");
+      setError(t("profile.photos.size"));
       return;
     }
     setBusy(true);
@@ -43,12 +44,12 @@ export function ExtraPhotos() {
       const supabase = createBrowserSupabase();
       const { error: uploadError } = await supabase.storage.from("cm-scans").upload(path, file, { contentType: file.type, upsert: false });
       if (uploadError) {
-        setError(errorText(uploadError));
+        setError(report(uploadError));
         return;
       }
       await save([...paths, path]);
     } catch (updateError) {
-      setError(errorText(updateError));
+      setError(report(updateError));
     } finally {
       setBusy(false);
     }
@@ -60,9 +61,9 @@ export function ExtraPhotos() {
     try {
       await save(paths.filter((item) => item !== path));
       const { error: removeError } = await createBrowserSupabase().storage.from("cm-scans").remove([path]);
-      if (removeError) setError(errorText(removeError));
+      if (removeError) setError(report(removeError));
     } catch (updateError) {
-      setError(errorText(updateError));
+      setError(report(updateError));
     } finally {
       setBusy(false);
     }
@@ -71,21 +72,21 @@ export function ExtraPhotos() {
   return (
     <section className="space-y-3 border-t border-black/5 p-4">
       <div>
-        <h2 className="font-serif text-3xl leading-none">Additional Photos (up to 3)</h2>
-        <p className="mt-2 text-sm leading-relaxed text-body">The live video stays locked in slot 1. These photos are optional and only appear after it.</p>
+        <h2 className="font-serif text-3xl leading-none"><Copy k="profile.photos.title" /></h2>
+        <p className="mt-2 text-sm leading-relaxed text-body"><Copy k="profile.photos.body" /></p>
       </div>
       <div className="grid grid-cols-3 gap-2">
         {paths.map((path) => (
           <div key={path} className="relative">
-            <Portrait path={path} alt="Extra photo" className="aspect-[3/4] w-full rounded-2xl" />
+            <Portrait path={path} alt={t("popup.extra.alt")} className="aspect-[3/4] w-full rounded-2xl" />
             <button type="button" disabled={busy} onClick={() => void remove(path)} className="absolute right-1.5 top-1.5 rounded-full bg-white/90 px-2 py-1 text-[11px] font-bold">
-              Remove
+              <Copy k="nav.remove" />
             </button>
           </div>
         ))}
         {paths.length < 3 ? (
           <label className={`grid aspect-[3/4] cursor-pointer place-items-center rounded-2xl border border-dashed border-black/15 bg-white text-center text-xs font-semibold text-muted ${busy ? "opacity-60" : ""}`}>
-            {busy ? "Saving" : "Add photo"}
+            {busy ? <Copy k="nav.saving" /> : <Copy k="nav.addPhoto" />}
             <input
               type="file"
               accept="image/jpeg,image/png,image/webp"
@@ -100,7 +101,7 @@ export function ExtraPhotos() {
           </label>
         ) : null}
       </div>
-      {error ? <p className="text-xs text-rose-700">{error}</p> : null}
+      {error ? <p className="text-xs text-rose-700"><Shown text={error} /></p> : null}
     </section>
   );
 }

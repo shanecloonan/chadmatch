@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { Frame } from "@/components/app-shell";
 import { Button } from "@/components/ui";
+import { Copy } from "@/components/copy";
+import { useSiteCopy } from "@/components/SiteCopyProvider";
 import { confirmationFailed, readConfirmLink } from "@/lib/email-confirm";
 import { isAdmitted, normalizeProfile } from "@/lib/profile";
 import { createBrowserSupabase, isSupabaseConfigured } from "@/lib/supabase";
@@ -162,6 +164,7 @@ export function ConfirmationRouteError() {
 }
 
 export function ConfirmationScreen({ outcome }: { outcome: Outcome | null }) {
+  const { t } = useSiteCopy();
   const status = outcome?.status ?? "checking";
   const hasSession = outcome?.hasSession ?? false;
   const primaryHref = hasSession ? (outcome?.continueHref ?? "/onboarding") : SIGN_IN;
@@ -169,32 +172,30 @@ export function ConfirmationScreen({ outcome }: { outcome: Outcome | null }) {
   return (
     <Frame>
       <div className="flex min-h-full flex-col px-6 py-10">
-        <img src="/chadmatch-logo.jpg" alt="Chad Match" className="mx-auto h-auto w-40" />
+        <img src="/chadmatch-logo.jpg" alt={t("meta.logoAlt")} className="mx-auto h-auto w-40" />
         <div className="mt-6 rounded-[28px] bg-blush px-5 py-7 text-center" aria-live="polite">
           {status === "checking" ? (
             <>
-              <h1 className="font-serif text-4xl leading-none tracking-tight">Confirming your email…</h1>
-              <p className="mx-auto mt-3 max-w-xs text-sm leading-relaxed text-body">One moment while Chad Match finishes signing you up.</p>
+              <h1 className="font-serif text-4xl leading-none tracking-tight"><Copy k="auth.confirm.checkingTitle" /></h1>
+              <p className="mx-auto mt-3 max-w-xs text-sm leading-relaxed text-body"><Copy k="auth.confirm.checkingBody" /></p>
             </>
           ) : null}
           {status === "confirmed" ? (
             <>
               <h1 className="font-serif text-4xl leading-[1.05] tracking-tight">
-                {hasSession ? "Thanks for signing up!" : "You're confirmed — thanks for signing up!"}
+                {hasSession ? <Copy k="auth.confirm.thanksSession" /> : <Copy k="auth.confirm.thanks" />}
               </h1>
-              <p className="mt-3 font-serif text-2xl leading-none text-pink">Your email is confirmed.</p>
+              <p className="mt-3 font-serif text-2xl leading-none text-pink"><Copy k="auth.confirm.email" /></p>
               <p className="mx-auto mt-3 max-w-xs text-sm leading-relaxed text-body">
-                {hasSession
-                  ? "Welcome to Chad Match. Set up your profile next. The live video check comes right after."
-                  : "Sign in to Chad Match to finish your profile. If this link opened in Mail, the button below takes you there."}
+                {hasSession ? <Copy k="auth.confirm.sessionBody" /> : <Copy k="auth.confirm.signInBody" />}
               </p>
             </>
           ) : null}
           {status === "expired" ? (
             <>
-              <h1 className="font-serif text-4xl leading-[1.05] tracking-tight">This link didn't work</h1>
+              <h1 className="font-serif text-4xl leading-[1.05] tracking-tight"><Copy k="auth.confirm.expiredTitle" /></h1>
               <p className="mx-auto mt-3 max-w-xs text-sm leading-relaxed text-body">
-                This confirmation link may have already been used or it expired. Sign in if you already confirmed your email.
+                <Copy k="auth.confirm.expiredBody" />
               </p>
             </>
           ) : null}
@@ -203,10 +204,10 @@ export function ConfirmationScreen({ outcome }: { outcome: Outcome | null }) {
           <noscript>
             <div className="mt-6 flex flex-col gap-3">
               <a className="btn btn-primary w-full" href={SIGN_IN}>
-                Sign in to Chad Match
+                {t("auth.confirm.signIn")}
               </a>
               <a className="btn btn-ghost w-full" href="/">
-                Back to chadmatch.com
+                {t("auth.confirm.backHome")}
               </a>
             </div>
           </noscript>
@@ -214,15 +215,15 @@ export function ConfirmationScreen({ outcome }: { outcome: Outcome | null }) {
           <div className="mt-6 flex flex-col gap-3">
             {status === "confirmed" ? (
               <Button type="button" className="w-full" onClick={() => go(primaryHref)}>
-                {hasSession ? "Continue to setup" : "Sign in to Chad Match"}
+                {hasSession ? <Copy k="auth.confirm.continue" /> : <Copy k="auth.confirm.signIn" />}
               </Button>
             ) : (
               <Button type="button" className="w-full" onClick={() => go(SIGN_IN)}>
-                Sign In
+                <Copy k="nav.signIn" />
               </Button>
             )}
             <Button type="button" variant="ghost" className="w-full" onClick={() => go("/")}>
-              {status === "expired" ? "Back to Chad Match" : "Back to chadmatch.com"}
+              {status === "expired" ? <Copy k="auth.confirm.backBrand" /> : <Copy k="auth.confirm.backHome" />}
             </Button>
           </div>
         )}

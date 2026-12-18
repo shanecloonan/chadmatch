@@ -1,3 +1,5 @@
+import { catalogDefault } from "@/lib/site-copy";
+
 /** Offset a GPS reading by 0.6–1.4 miles in a random direction. Never persist the raw fix. */
 export function fuzzCoordinates(lat: number, lng: number) {
   const miles = 0.6 + Math.random() * 0.8;
@@ -12,5 +14,4 @@ export function fuzzCoordinates(lat: number, lng: number) {
   };
 }
 
-export const LOCATION_NOTE =
-  "Your pin is automatically offset ~1 mile for safety — we never store or show your exact location.";
+export const LOCATION_NOTE = catalogDefault("onboarding.location.note");

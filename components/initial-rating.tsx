@@ -1,7 +1,10 @@
 "use client";
 
-export const INITIAL_RATING_COPY =
-  "Set your starting rating out of 10. It counts as 1 normal vote — weighted no more than anyone else's — and adjusts over time as other members vote.";
+import { Copy } from "@/components/copy";
+import { useSiteCopy } from "@/components/SiteCopyProvider";
+import { catalogDefault } from "@/lib/site-copy";
+
+export const INITIAL_RATING_COPY = catalogDefault("onboarding.rating.copy");
 
 export function roundScore(value: number) {
   const next = Math.round(Math.min(10, Math.max(1, value)) * 10) / 10;
@@ -17,14 +20,15 @@ export function InitialRatingField({
   onChange: (value: number) => void;
   disabled?: boolean;
 }) {
+  const { t } = useSiteCopy();
   return (
     <div className="space-y-2">
       <div className="flex items-end justify-between gap-3">
-        <p className="text-sm font-semibold">Initial Rating /10</p>
+        <p className="text-sm font-semibold"><Copy k="onboarding.rating.label" /></p>
         <p className="font-serif text-4xl leading-none">{value.toFixed(1)}</p>
       </div>
       <input
-        aria-label="Initial Rating"
+        aria-label={t("onboarding.rating.aria")}
         type="range"
         min={1}
         max={10}
@@ -34,7 +38,7 @@ export function InitialRatingField({
         onChange={(event) => onChange(roundScore(Number(event.target.value)))}
         className="w-full accent-pink"
       />
-      <p className="text-sm leading-relaxed text-body">{INITIAL_RATING_COPY}</p>
+      <p className="text-sm leading-relaxed text-body"><Copy k="onboarding.rating.copy" /></p>
     </div>
   );
 }

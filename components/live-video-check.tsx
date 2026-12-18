@@ -4,6 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { InitialRatingField } from "@/components/initial-rating";
 import { prepareInlineVideo } from "@/components/live-video";
 import { Button } from "@/components/ui";
+import { Copy, Shown, useCopyText } from "@/components/copy";
+import type { CopyFn } from "@/lib/site-copy";
+import { errorText } from "@/lib/format";
 import {
   FaceModelError,
   getFaceDetector,
@@ -30,10 +33,10 @@ const FACING_CAMERA: MediaStreamConstraints = { audio: false, video: { facingMod
 const ANY_CAMERA: MediaStreamConstraints = { audio: false, video: true };
 
 const STEPS = [
-  { title: "Look straight ahead", detail: "Face the camera. A poster frame is captured during this step." },
-  { title: "Turn slightly left", detail: "A small turn is enough." },
-  { title: "Turn slightly right", detail: "Come back through center." },
-  { title: "Natural smile & slight nod", detail: "Smile, then give a slight nod." },
+  { title: "scan.step1.title", detail: "scan.step1.detail" },
+  { title: "scan.step2.title", detail: "scan.step2.detail" },
+  { title: "scan.step3.title", detail: "scan.step3.detail" },
+  { title: "scan.step4.title", detail: "scan.step4.detail" },
 ] as const;
 
 const STEP_MS = 5000;
@@ -41,8 +44,6 @@ const TOTAL_MS = STEP_MS * STEPS.length;
 const HARD_MS = 30000;
 const SAMPLE_MS = 200;
 const TRUSTED_SAMPLES = 16;
-const NO_FACE_MESSAGE = "No face detected — please re-record with your face visible in good lighting.";
-
 type FaceStatus = "checking" | "passed" | "rejected" | "unavailable";
 type DetectorState = "loading" | "ready" | "error";
 
@@ -74,6 +75,7 @@ export function LiveVideoCheck({
   initialScore?: number;
   onInitialScore?: (value: number) => void;
 }) {
+  const { t } = useCopyText();
   const videoRef = useRef<HTMLVideoElement>(null);
   const aliveRef = useRef(true);
   const startingRef = useRef(false);
@@ -151,7 +153,7 @@ export function LiveVideoCheck({
       }
       if (blob.size < 1000) {
         setMode("ready");
-        setError(message || "The recording was empty. Tap Start and try again.");
+        setError(message || t("scan.err.empty"));
         return;
       }
       if (reviewUrlRef.current) URL.revokeObjectURL(reviewUrlRef.current);
@@ -219,7 +221,7 @@ export function LiveVideoCheck({
       return;
     }
     if (!video) {
-      setError("The camera view is not ready. Tap Try again.");
+      setError(t("scan.err.view"));
       return;
     }
     if (startingRef.current) return;
@@ -264,14 +266,14 @@ export function LiveVideoCheck({
       }
       if (!video.videoWidth) {
         stopStream(video);
-        setError("The camera opened but sent no video. Tap Try again.");
+        setError(t("scan.err.noVideo"));
         return;
       }
       beginRecorder(video, stream);
     } catch (cause) {
       stopStream(video);
       setMode("ready");
-      setError(cameraErrorMessage(cause));
+      setError(cameraErrorMessage(cause, t));
     } finally {
       startingRef.current = false;
       setStarting(false);
@@ -286,7 +288,7 @@ export function LiveVideoCheck({
     } catch {
       stopStream(video);
       setMode("fallback");
-      setError("This browser cannot record in the page. Use the camera button below.");
+      setError(t("scan.err.cannotRecord"));
       return;
     }
     chunksRef.current = [];
@@ -299,14 +301,14 @@ export function LiveVideoCheck({
       if (event.data && event.data.size > 0) chunksRef.current.push(event.data);
     };
     recorder.onerror = () => {
-      endRef.current(true, "This browser stopped the recording. Use the camera button below.");
+      endRef.current(true, t("scan.err.stopped"));
     };
     try {
       recorder.start();
     } catch {
       stopStream(video);
       setMode("fallback");
-      setError("This browser cannot record in the page. Use the camera button below.");
+      setError(t("scan.err.cannotRecord"));
       return;
     }
     recorderRef.current = recorder;
@@ -377,12 +379,12 @@ export function LiveVideoCheck({
     event.target.value = "";
     if (!file) return;
     if (file.size > MAX_VIDEO_BYTES) {
-      setError("That clip is over 25 MB. Record a shorter one.");
+      setError(t("scan.err.tooBig"));
       return;
     }
     const contentType = contentTypeFromFile(file);
     if (!contentType) {
-      setError("Use an MP4, WebM, or MOV clip from the camera.");
+      setError(t("scan.err.type"));
       return;
     }
     setError(null);
@@ -390,7 +392,7 @@ export function LiveVideoCheck({
     try {
       const sampled = await sampleFile(file).catch(() => ({ poster: null as Blob | null, durationSec: 20 }));
       if (sampled.durationSec > MAX_VIDEO_SECONDS) {
-        setError("Keep the clip to 30 seconds or less.");
+        setError(t("scan.err.tooLong"));
         return;
       }
       if (reviewUrlRef.current) URL.revokeObjectURL(reviewUrlRef.current);
@@ -518,7 +520,7 @@ export function LiveVideoCheck({
               aria-live="polite"
               className={`rounded-full px-3 py-1.5 text-xs font-semibold shadow-md ring-1 ring-white/40 ${faceLive ? "bg-emerald-500 text-white" : "bg-amber-400 text-rose-950"}`}
             >
-              {faceLive ? "Face detected" : "Center your face in the oval"}
+              {faceLive ? <Copy k="scan.face.yes" /> : <Copy k="scan.face.center" />}
             </span>
           </div>
         ) : null}
@@ -536,64 +538,64 @@ export function LiveVideoCheck({
       >
         {mode === "recording" ? (
           <>
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-muted">Step {step + 1} of 4</p>
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-muted"><Copy k="scan.step" vars={{ step: step + 1 }} /></p>
             <div className="flex items-end justify-between gap-3">
-              <h2 className="font-serif text-4xl leading-none">{STEPS[step].title}</h2>
+              <h2 className="font-serif text-4xl leading-none"><Copy k={STEPS[step].title} /></h2>
               <p className="font-serif text-5xl leading-none text-pink">{secondsLeft}</p>
             </div>
-            <p className="text-sm text-body">{STEPS[step].detail}</p>
+            <p className="text-sm text-body"><Copy k={STEPS[step].detail} /></p>
           </>
         ) : mode === "review" ? (
           <>
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-muted">Preview</p>
-            <h2 className="font-serif text-4xl leading-none">Your live video</h2>
-            <p className="text-sm text-body">This is the clip other members will see. It loops with the sound off.</p>
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-muted"><Copy k="scan.preview.kicker" /></p>
+            <h2 className="font-serif text-4xl leading-none"><Copy k="scan.preview.title" /></h2>
+            <p className="text-sm text-body"><Copy k="scan.preview.body" /></p>
           </>
         ) : mode === "fallback" ? (
           <>
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-muted">Camera backup</p>
-            <h2 className="font-serif text-4xl leading-none">Record up to 30 seconds</h2>
-            <p className="text-sm leading-relaxed text-body">This browser cannot record inside the page. Use the camera below: look straight, turn left, turn right, then smile. Keep it to 30 seconds.</p>
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-muted"><Copy k="scan.fallback.kicker" /></p>
+            <h2 className="font-serif text-4xl leading-none"><Copy k="scan.fallback.title" /></h2>
+            <p className="text-sm leading-relaxed text-body"><Copy k="scan.fallback.body" /></p>
           </>
         ) : (
           <>
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-muted">20 seconds · 4 steps</p>
-            <h2 className="font-serif text-4xl leading-none">Live video check</h2>
-            <p className="text-sm leading-relaxed text-body">Look straight, turn left, turn right, then smile and nod, with your face in the oval. The clip stops itself. Nothing is uploaded until you submit.</p>
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-muted"><Copy k="scan.ready.kicker" /></p>
+            <h2 className="font-serif text-4xl leading-none"><Copy k="scan.ready.title" /></h2>
+            <p className="text-sm leading-relaxed text-body"><Copy k="scan.ready.body" /></p>
           </>
         )}
         {showInitial && mode !== "recording" && onInitialScore ? (
           <InitialRatingField value={initialScore} onChange={onInitialScore} disabled={busy} />
         ) : null}
         {mode === "review" && review?.face === "rejected" ? (
-          <p id="face-check-note" className="text-sm font-medium text-rose-700" role="status">{NO_FACE_MESSAGE}</p>
+          <p id="face-check-note" className="text-sm font-medium text-rose-700" role="status"><Copy k="scan.face.rejected" /></p>
         ) : null}
         {mode === "review" && review?.face === "unavailable" ? (
-          <p id="face-check-note" className="text-sm font-medium text-rose-700" role="status">The face check couldn&apos;t load, so this video can&apos;t be submitted yet.</p>
+          <p id="face-check-note" className="text-sm font-medium text-rose-700" role="status"><Copy k="scan.face.unavailable" /></p>
         ) : null}
         {mode === "review" && review?.face === "checking" ? (
-          <p className="text-sm text-body" role="status">Checking that your face is in the video…</p>
+          <p className="text-sm text-body" role="status"><Copy k="scan.face.checking" /></p>
         ) : null}
         {detectorState === "error" && mode !== "review" ? (
-          <p className="text-sm text-rose-700" role="status">The face check couldn&apos;t load. Retry it — a clip without a visible face can&apos;t be submitted.</p>
+          <p className="text-sm text-rose-700" role="status"><Copy k="scan.face.loadError" /></p>
         ) : null}
-        {message ? <p className="text-sm text-rose-700" role="status">{message}</p> : null}
+        {message ? <p className="text-sm text-rose-700" role="status"><Shown text={message} /></p> : null}
         {mode === "fallback" && !review ? (
           <label className="block space-y-2 text-sm font-semibold">
-            Record with the camera
+            <Copy k="scan.fallback.file" />
             <input type="file" accept="video/mp4,video/webm,video/quicktime,video/*" capture="user" className="block w-full text-sm font-normal" onChange={(event) => void onFile(event)} />
           </label>
         ) : null}
         {detectorState === "error" && mode !== "review" ? (
           <Button type="button" variant="soft" className="w-full" disabled={faceBusy} onClick={() => void retryFaceCheck()}>
-            {faceBusy ? "Retrying face check…" : "Retry face check"}
+            {faceBusy ? <Copy k="scan.face.retrying" /> : <Copy k="scan.face.retry" />}
           </Button>
         ) : null}
         {mode === "review" ? (
           <div className="space-y-2">
             {review?.face === "unavailable" ? (
               <Button type="button" className="w-full" disabled={faceBusy || busy} onClick={() => void retryFaceCheck()}>
-                {faceBusy ? "Retrying face check…" : "Retry face check"}
+                {faceBusy ? <Copy k="scan.face.retrying" /> : <Copy k="scan.face.retry" />}
               </Button>
             ) : null}
             <Button
@@ -606,21 +608,21 @@ export function LiveVideoCheck({
                 if (review && review.face === "passed") onSubmit(review);
               }}
             >
-              {busy ? "Uploading…" : review?.face === "checking" ? "Checking face…" : "Submit live video"}
+              {busy ? <Copy k="scan.uploading" /> : review?.face === "checking" ? <Copy k="scan.checkingFace" /> : <Copy k="scan.submit" />}
             </Button>
             <div className="grid grid-cols-2 gap-2">
-              <Button type="button" variant="ghost" onClick={back} disabled={busy}>Back</Button>
+              <Button type="button" variant="ghost" onClick={back} disabled={busy}><Copy k="nav.back" /></Button>
               <Button type="button" variant={review?.face === "rejected" ? "primary" : "ghost"} onClick={rerecord} disabled={busy || starting}>
-                {typeof MediaRecorder === "undefined" ? "Choose again" : "Re-record"}
+                {typeof MediaRecorder === "undefined" ? <Copy k="scan.chooseAgain" /> : <Copy k="scan.rerecordShort" />}
               </Button>
             </div>
           </div>
         ) : (
           <div className="flex gap-2">
-            <Button type="button" variant="ghost" onClick={back} disabled={busy}>{mode === "recording" ? "Cancel" : "Back"}</Button>
+            <Button type="button" variant="ghost" onClick={back} disabled={busy}>{mode === "recording" ? <Copy k="nav.cancel" /> : <Copy k="nav.back" />}</Button>
             {mode === "ready" ? (
               <Button type="button" className="flex-1" disabled={starting || busy} onClick={start}>
-                {starting ? "Starting camera…" : error ? "Try again" : "Start live video"}
+                {starting ? <Copy k="scan.startingCamera" /> : error ? <Copy k="nav.tryAgain" /> : <Copy k="scan.start" />}
               </Button>
             ) : null}
           </div>
@@ -670,25 +672,15 @@ async function streamFromGesture(first: Promise<MediaStream>) {
   return navigator.mediaDevices.getUserMedia(ANY_CAMERA);
 }
 
-function cameraErrorMessage(error: unknown) {
+function cameraErrorMessage(error: unknown, t: CopyFn) {
   const name = error instanceof DOMException ? error.name : "";
-  if (name === "NotAllowedError" || name === "PermissionDeniedError") {
-    return "Camera access was blocked. In Safari, allow the camera for chadmatch.com, then tap Try again.";
-  }
-  if (name === "SecurityError") {
-    return "Safari blocked the camera. Open https://chadmatch.com in Safari and allow camera access.";
-  }
-  if (name === "NotFoundError" || name === "DevicesNotFoundError") {
-    return "No camera was found on this device.";
-  }
-  if (name === "NotReadableError" || name === "TrackStartError" || name === "AbortError") {
-    return "The camera is busy in another app. Close it, then tap Try again.";
-  }
-  if (name === "OverconstrainedError" || name === "ConstraintNotSatisfiedError") {
-    return "This camera rejected the video settings. Tap Try again.";
-  }
-  if (error instanceof Error && error.message) return error.message;
-  return "The camera could not start. Tap Try again.";
+  if (name === "NotAllowedError" || name === "PermissionDeniedError") return t("scan.camera.blocked");
+  if (name === "SecurityError") return t("scan.camera.security");
+  if (name === "NotFoundError" || name === "DevicesNotFoundError") return t("scan.camera.missing");
+  if (name === "NotReadableError" || name === "TrackStartError" || name === "AbortError") return t("scan.camera.busy");
+  if (name === "OverconstrainedError" || name === "ConstraintNotSatisfiedError") return t("scan.camera.constraints");
+  if (error instanceof Error && error.message) return errorText(error, t);
+  return t("scan.camera.generic");
 }
 
 function waitFor(target: HTMLVideoElement, event: "loadeddata" | "seeked", ms: number) {
