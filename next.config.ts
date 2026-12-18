@@ -9,8 +9,8 @@ const nextConfig: NextConfig = {
       {
         source: "/:path*",
         headers: [
-          // camera=(self) keeps the live scan working. Do not add COEP/COOP
-          // require-corp — that blocks getUserMedia and the MediaPipe CDN on iOS Safari.
+          // camera=(self) keeps the live video check working. Do not add COEP/COOP
+          // require-corp — that blocks getUserMedia on iOS Safari.
           { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=(self)" },
         ],
       },

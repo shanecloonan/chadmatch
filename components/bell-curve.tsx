@@ -16,7 +16,7 @@ export function BellCurve({ score, caption }: { score?: number | null; caption?:
 
   return (
     <figure className="mt-2">
-      <svg viewBox="0 0 560 150" role="img" aria-label={caption ?? "Normal distribution of face-scan scores from 0 to 10."} className="w-full">
+      <svg viewBox="0 0 560 150" role="img" aria-label={caption ?? "Normal distribution of People's Ratings from 0 to 10."} className="w-full">
         <path d={area} fill="#ff2d78" fillOpacity="0.12" />
         <path d={points.join(" ")} fill="none" stroke="#1c191b" strokeWidth="1.7" />
         <line x1="16" y1="118" x2="544" y2="118" stroke="#1c191b" strokeOpacity="0.2" />

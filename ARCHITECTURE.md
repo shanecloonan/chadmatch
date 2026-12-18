@@ -1,18 +1,20 @@
 # Chad Match architecture
 
-Chad Match is a mobile-first Next.js app. The live face scan is always the first photo people see. After a passed scan, a member can add up to 3 extra photos. Men match with women, and women match with men. Passing the live scan is enough to enter. There is no percentile gate.
+Chad Match is a mobile-first Next.js app. The live video check is always the first card people see. After it, a member can add up to 3 extra photos. Men match with women, and women match with men. Finishing the live video check is enough to enter. There is no percentile gate.
 
-## Live scan
+## Live video check
 
-MediaPipe Face Landmarker reads 478 landmarks from the front camera, with blendshapes for a blink and a relaxed expression. The guided check is: look straight and blink, turn slightly left, turn slightly right, hold neutral. The portrait is a JPEG of that frame in the private `cm-scans` bucket. `cm_submit_face_scan` stores the score and sets admission.
+`/scan` records a guided 20-second clip in the browser: look straight, turn slightly left, turn slightly right, then a natural smile and a slight nod. A hard stop cuts the recording at 30 seconds. `MediaRecorder` prefers `video/mp4`, then WebM. If `MediaRecorder` is missing, a camera file input is the fallback.
 
-Optional extras live in the same private `cm-scans` bucket at `<user_id>/extra-<timestamp>.<ext>` and are stored on `cm_profiles.extra_photo_paths` (maximum 3). Discover and related profiles return that array. The live scan stays slide 1.
+The poster is a JPEG grabbed from the camera during the first step. Both files go to the private `cm-scans` bucket: `<user_id>/live-video-<timestamp>.<ext>` and `<user_id>/poster-<timestamp>.jpg`. `cm_submit_live_video` stores the paths, sets the poster as the avatar, and admits the member for 30 days.
 
-The open weights are canthal tilt, gonial angle, IPD ratio, fWHR, midface ratio, bilateral symmetry, jawline definition, and skin clarity. Skin clarity is the lighting-normalized luminance variation of the cheeks and forehead. It does not score skin color. Each measure becomes a z-score against a published ideal, and the weighted z-score becomes a /10 and a normal-curve percentile. Scans expire after 30 days.
+Optional extras live in the same bucket at `<user_id>/extra-<timestamp>.<ext>` and are stored on `cm_profiles.extra_photo_paths` (maximum 3). Discover returns `scan_video_path` so Card #1 can play the muted looping clip. The live video stays slide 1.
 
 ## People's Rating and Looksmatch
 
-People's Rating is a separate crowd /10 (`cm_cast_score_vote`). Auto-Match uses `cm_private.effective_score`: the face scan, ramping smoothly to 60% People's Rating and 40% face scan once a member has 10 votes. The default band is ±1.0 point (`p_max_delta`), with ±2.0 available in the app. The server accepts roughly 0.5 to 2.0.
+People's Rating is the only score, a crowd /10. A new member sets `initial_self_score` (1.0–10.0) with `cm_set_initial_score`. That value counts as one normal vote. Community votes go through `cm_cast_score_vote`, which recomputes `peoples_score` and `peoples_vote_count` with the starting rating included at equal weight. The starting rating locks once other members have voted.
+
+Auto-Match uses `cm_private.effective_score`, which is 100% `peoples_score`. The default band is ±1.0 point (`p_max_delta`), with ±2.0 available in the app. The server accepts roughly 0.5 to 2.0.
 
 ## Pools, distance, and the globe
 
@@ -30,6 +32,6 @@ Height (stored as centimeters) and weight (pounds, 70–600) are required. Seven
 
 ## After Dark
 
-After Dark is a separate, non-explicit casual pool. It is opt-in (`after_dark_enabled`) and does not use the face-scan score. Members set an optional alias, headline, and vibe photo at `<user_id>/after-dark/<file>` in the private `cm-scans` bucket. `after_dark_linked` adds an After Dark pill on the normal discover card.
+After Dark is a separate, non-explicit casual pool. It is opt-in (`after_dark_enabled`) and uses People's Rating only. Members set an optional alias, headline, and vibe photo at `<user_id>/after-dark/<file>` in the private `cm-scans` bucket. `after_dark_linked` adds an After Dark pill on the normal discover card.
 
-The deck and ratings come from `cm_get_after_dark_profiles` (`swipe` or `rate`). Swipes go through `cm_after_dark_swipe`. Ratings go through `cm_cast_after_dark_vote` and land on `after_dark_score` / `after_dark_vote_count`. Chat is realtime on `cm_after_dark_messages`. `cm_toggle_after_dark_reveal` opens the main face card only after both people reveal. `cm_get_after_dark_matches` fills the revealed main-profile columns only when `both_revealed` is true.
+The deck and ratings come from `cm_get_after_dark_profiles` (`swipe` or `rate`). Swipes go through `cm_after_dark_swipe`. Ratings go through `cm_cast_after_dark_vote` and land on `after_dark_score` / `after_dark_vote_count`. Chat is realtime on `cm_after_dark_messages`. `cm_toggle_after_dark_reveal` opens the main card only after both people reveal. `cm_get_after_dark_matches` fills the revealed main-profile columns only when `both_revealed` is true.

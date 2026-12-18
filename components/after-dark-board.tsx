@@ -449,13 +449,10 @@ function AfterDarkChat({ match, onBack, onUpdated }: { match: AfterDarkMatch; on
             <h3 className="font-serif text-4xl leading-none">{revealedName}</h3>
             {formatStature(match.revealed_height_cm, match.revealed_weight_lbs) ? <p className="text-sm font-semibold">{formatStature(match.revealed_height_cm, match.revealed_weight_lbs)}</p> : null}
             {match.revealed_bio ? <p className="text-sm leading-relaxed text-body">{match.revealed_bio}</p> : null}
-            {match.revealed_latest_score == null && match.revealed_peoples_score == null ? (
-              <p className="text-xs text-muted">Public scores stay hidden. This member is in the Private pool.</p>
+            {match.revealed_peoples_score == null ? (
+              <p className="text-xs text-muted">People&apos;s Rating stays hidden. This member is in the Private pool.</p>
             ) : (
-              <div className="flex flex-wrap gap-1.5">
-                {match.revealed_latest_score != null ? <span className="chip chip-pink">Scan {formatScore(match.revealed_latest_score)}</span> : null}
-                {match.revealed_peoples_score != null ? <span className="chip">People&apos;s {formatScore(match.revealed_peoples_score)}</span> : null}
-              </div>
+              <span className="chip chip-pink">People&apos;s {formatScore(match.revealed_peoples_score)}/10</span>
             )}
           </div>
         </section>

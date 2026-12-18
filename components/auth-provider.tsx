@@ -148,7 +148,7 @@ export function RequireProfile({ children, admitted = false }: { children: React
 
   if (!auth.configured) return <Loader label="Supabase is not configured" />;
   if (!auth.ready || !auth.userId || !profileComplete(auth.profile)) return <Loader />;
-  if (admitted && !isAdmitted(auth.profile)) return <Loader label="A current live scan opens Discover" />;
+  if (admitted && !isAdmitted(auth.profile)) return <Loader label="A current live video opens Discover" />;
   return children;
 }
 

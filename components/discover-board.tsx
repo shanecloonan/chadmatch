@@ -6,7 +6,6 @@ import { Heart, Shuffle, X } from "lucide-react";
 import { createBrowserSupabase } from "@/lib/supabase";
 import { useAuth } from "@/components/auth-provider";
 import { BAND_LABEL, distanceBand, errorText, formatScore, groupByDistance, milesToKm, personAgeLine } from "@/lib/format";
-import { effectiveScore } from "@/lib/scoring";
 import { normalizeDiscover } from "@/lib/profile";
 import { hardNavigate } from "@/lib/navigate";
 import type { DiscoverProfile, DiscoverTab, GlobePin, MatchRow, TierDrop } from "@/lib/types";
@@ -234,7 +233,7 @@ export function DiscoverBoard() {
     }
   }
 
-  const mine = effectiveScore(profile?.latest_score ?? null, profile?.peoples_score ?? null, profile?.peoples_vote_count ?? 0);
+  const mine = profile?.peoples_score ?? null;
   const card = people[deckIndex];
   const groups = groupByDistance(people);
   const relatedById = new Map(people.map((person) => [person.id, person]));
@@ -267,7 +266,7 @@ export function DiscoverBoard() {
         <section className="space-y-3 rounded-3xl bg-blush p-4">
           <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted">Looksmatch</p>
           <h2 className="font-serif text-4xl leading-none">Your band is ±{band.toFixed(1)}</h2>
-          <p className="text-sm leading-relaxed text-body">Auto-Match pairs nearby, opposite-gender members in your pool whose blended score sits inside the band. The blend starts at the face scan and moves to 60% People&apos;s Rating / 40% Face Scan once someone has 10 votes. Yours is {formatScore(mine)}.</p>
+          <p className="text-sm leading-relaxed text-body">Auto-Match pairs nearby, opposite-gender members in your pool whose People&apos;s Rating sits inside the band. Every vote has the same weight, including the starting rating. Yours is {formatScore(mine) ?? "not set yet"}.</p>
           <div className="flex gap-2">
             {[1, 2].map((value) => (
               <button key={value} type="button" onClick={() => setBand(value as 1 | 2)} className={`rounded-full px-4 py-2 text-sm font-semibold ${band === value ? "bg-pink text-white" : "bg-white"}`}>±{value.toFixed(1)} pt</button>
@@ -296,14 +295,14 @@ export function DiscoverBoard() {
             window.addEventListener("pointercancel", up);
           }}>
             <div className="relative aspect-[3/4]">
-              <PhotoStack avatarPath={card.avatar_path} extraPaths={card.extra_photo_paths} alt={card.display_name || "Member"} className="h-full w-full" />
+              <PhotoStack avatarPath={card.avatar_path} videoPath={card.scan_video_path} extraPaths={card.extra_photo_paths} alt={card.display_name || "Member"} className="h-full w-full" />
               <div className="absolute right-3 top-3 z-30"><AfterDarkPill person={card} /></div>
               <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 space-y-2 bg-gradient-to-t from-black/75 to-transparent p-4 text-white">
                 <p className="text-xs font-bold uppercase tracking-wider">{BAND_LABEL[distanceBand(card.distance_miles)]}</p>
                 <h2 className="font-serif text-4xl">{card.display_name} {card.birth_year ? new Date().getFullYear() - card.birth_year : ""}</h2>
                 <p className="text-sm text-white/85">{personAgeLine(card)}</p>
                 <BodyStats height={card.height_cm} weight={card.weight_lbs} audit={card} light />
-                <ScorePills scan={card.latest_score} peoples={card.peoples_score} votes={card.peoples_vote_count} visibility={card.score_visibility} light />
+                <ScorePills peoples={card.peoples_score} votes={card.peoples_vote_count} visibility={card.score_visibility} light />
               </div>
             </div>
             <div className="space-y-3 p-4">
@@ -325,7 +324,7 @@ export function DiscoverBoard() {
             <h3 className="text-xs font-bold uppercase tracking-[0.14em] text-muted">{group.label}</h3>
             {group.items.map((person) => (
               <article key={person.id} className="space-y-3 rounded-3xl bg-white p-3 shadow-sm ring-1 ring-black/5">
-                <PhotoStack avatarPath={person.avatar_path} extraPaths={person.extra_photo_paths} alt={person.display_name || "Member"} className="aspect-[3/4] w-full rounded-2xl" />
+                <PhotoStack avatarPath={person.avatar_path} videoPath={person.scan_video_path} extraPaths={person.extra_photo_paths} alt={person.display_name || "Member"} className="aspect-[3/4] w-full rounded-2xl" />
                 <div className="min-w-0 space-y-1">
                     <div className="flex items-start justify-between gap-2">
                       <h3 className="font-serif text-2xl leading-none">{person.display_name}</h3>
@@ -333,7 +332,7 @@ export function DiscoverBoard() {
                     </div>
                     <p className="text-sm text-muted">{personAgeLine(person)}</p>
                     <BodyStats height={person.height_cm} weight={person.weight_lbs} audit={person} />
-                    <ScorePills scan={person.latest_score} peoples={person.peoples_score} votes={person.peoples_vote_count} visibility={person.score_visibility} />
+                    <ScorePills peoples={person.peoples_score} votes={person.peoples_vote_count} visibility={person.score_visibility} />
                     <VerifiedBadge />
                 </div>
                 {person.bio ? <p className="text-sm leading-relaxed text-body">{person.bio}</p> : null}
@@ -341,7 +340,7 @@ export function DiscoverBoard() {
               </article>
             ))}
           </section>
-        )) : <Empty title="No one in this radius" body="Try Any, or check back after more live scans land in your pool." />
+        )) : <Empty title="No one in this radius" body="Try Any, or check back after more live videos land in your pool." />
       ) : null}
 
       {view === "cards" && tab === "drops" ? (
@@ -355,7 +354,7 @@ export function DiscoverBoard() {
             const person = relatedById.get(drop.candidate_id);
             return (
               <article key={drop.id} className="space-y-3 rounded-3xl bg-white p-3 ring-1 ring-black/5">
-                <PhotoStack avatarPath={person?.avatar_path} extraPaths={person?.extra_photo_paths} alt={person?.display_name || "Member"} className="aspect-[3/4] w-full rounded-2xl" />
+                <PhotoStack avatarPath={person?.avatar_path} videoPath={person?.scan_video_path} extraPaths={person?.extra_photo_paths} alt={person?.display_name || "Member"} className="aspect-[3/4] w-full rounded-2xl" />
                 <div className="space-y-1">
                     <div className="flex items-start justify-between gap-2">
                       <p className="text-xs font-bold text-muted">#{drop.rank_order}</p>
@@ -364,7 +363,7 @@ export function DiscoverBoard() {
                     <h3 className="font-serif text-2xl">{person?.display_name || "Member"}</h3>
                     {person ? <p className="text-sm text-muted">{personAgeLine(person)}</p> : null}
                     {person ? <BodyStats height={person.height_cm} weight={person.weight_lbs} audit={person} /> : null}
-                    {person ? <ScorePills scan={person.latest_score} peoples={person.peoples_score} votes={person.peoples_vote_count} visibility={person.score_visibility} /> : null}
+                    {person ? <ScorePills peoples={person.peoples_score} votes={person.peoples_vote_count} visibility={person.score_visibility} /> : null}
                 </div>
                 <Button type="button" className="w-full" disabled={busy || drop.user_locked_in} onClick={() => void lockIn(drop, person?.display_name || "Someone")}>{drop.user_locked_in ? "Locked in" : "Lock In"}</Button>
               </article>

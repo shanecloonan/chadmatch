@@ -1,21 +1,24 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { LiveVideoPlayer } from "@/components/live-video";
 import { Portrait } from "@/components/portrait";
 
 export function PhotoStack({
   avatarPath,
+  videoPath,
   extraPaths,
   alt,
   className = "",
 }: {
   avatarPath: string | null | undefined;
+  videoPath?: string | null;
   extraPaths?: string[] | null;
   alt: string;
   className?: string;
 }) {
   const extras = (extraPaths ?? []).filter(Boolean).slice(0, 3);
-  const slides = [avatarPath ?? "", ...extras];
+  const slides = [videoPath || avatarPath || "", ...extras];
   const slideKey = slides.join("|");
   const [index, setIndex] = useState(0);
   useEffect(() => setIndex(0), [slideKey]);
@@ -28,7 +31,11 @@ export function PhotoStack({
 
   return (
     <div className={`relative overflow-hidden bg-blush ${className}`}>
-      <Portrait path={slides[current] || null} alt={alt} className="h-full w-full" />
+      {current === 0 && videoPath ? (
+        <LiveVideoPlayer videoPath={videoPath} posterPath={avatarPath} alt={alt} className="h-full w-full" />
+      ) : (
+        <Portrait path={(current === 0 ? avatarPath : slides[current]) || null} alt={alt} className="h-full w-full" />
+      )}
       {many ? (
         <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex gap-1">
           {slides.map((_, slide) => (
@@ -36,9 +43,9 @@ export function PhotoStack({
           ))}
         </div>
       ) : null}
-      {current === 0 ? (
-        <span className={`pointer-events-none absolute left-3 z-10 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-ink ${many ? "top-7" : "top-3"}`}>
-          Live Scan
+      {current === 0 && videoPath ? (
+        <span className={`pointer-events-none absolute left-3 z-10 rounded-full bg-black/55 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-white ${many ? "top-7" : "top-3"}`}>
+          Live video
         </span>
       ) : null}
       {many ? (

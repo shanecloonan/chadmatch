@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { RequireProfile, useAuth } from "@/components/auth-provider";
 import { hardNavigate } from "@/lib/navigate";
 import { AppShell } from "@/components/app-shell";
+import { LiveVideoPlayer } from "@/components/live-video";
 import { Portrait } from "@/components/portrait";
 import { BellCurve } from "@/components/bell-curve";
 import { ScorePills, VerifiedBadge } from "@/components/scores";
@@ -12,9 +13,8 @@ import { ExtraPhotos } from "@/components/extra-photos";
 import { AfterDarkSettings } from "@/components/after-dark-settings";
 import { Button, Field, Notice } from "@/components/ui";
 import { createBrowserSupabase } from "@/lib/supabase";
-import { cmToFeetInches, errorText, feetInchesToCm, formatDuration, formatScore, formatWhen } from "@/lib/format";
-import { METRIC_META, type ScanMetrics } from "@/lib/scoring";
-import type { FaceScanRow, ScoreVisibility } from "@/lib/types";
+import { cmToFeetInches, errorText, feetInchesToCm, formatDuration, formatScore } from "@/lib/format";
+import type { ScoreVisibility } from "@/lib/types";
 
 function ProfileScreen() {
   const { profile, userId, refresh, signOut, email } = useAuth();
@@ -27,22 +27,9 @@ function ProfileScreen() {
   const [weight, setWeight] = useState(profile?.weight_lbs ? String(profile.weight_lbs) : "");
   const [bio, setBio] = useState(profile?.bio ?? "");
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(profile?.lat != null && profile.lng != null ? { lat: profile.lat, lng: profile.lng } : null);
-  const [scans, setScans] = useState<FaceScanRow[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    if (!userId) return;
-    void createBrowserSupabase()
-      .from("cm_face_scans")
-      .select("id, score, percentile, liveness_passed, metrics, snapshot_path, captured_at, expires_at")
-      .order("captured_at", { ascending: false })
-      .then(({ data }) => setScans((data ?? []) as FaceScanRow[]));
-  }, [userId]);
-
-  const latest = scans[0];
-  const metrics = latest?.metrics as ScanMetrics | null;
 
   async function savePool(next: ScoreVisibility) {
     if (!userId || !profile) return;
@@ -100,30 +87,28 @@ function ProfileScreen() {
       <form onSubmit={(event) => void save(event)} className="space-y-4">
         <div className="overflow-hidden rounded-[28px] bg-blush">
           <div className="relative">
-            <Portrait path={profile?.avatar_path} alt={profile?.display_name || "You"} className="aspect-[3/4] w-full" />
-            <p className="absolute left-3 top-3 rounded-full bg-white/90 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em]">Live Scan · Card #1 · Locked</p>
+            {profile?.scan_video_path ? (
+              <LiveVideoPlayer videoPath={profile.scan_video_path} posterPath={profile.avatar_path} alt={profile.display_name || "You"} className="aspect-[3/4] w-full" />
+            ) : (
+              <Portrait path={profile?.avatar_path} alt={profile?.display_name || "You"} className="aspect-[3/4] w-full" />
+            )}
+            {profile?.scan_video_path ? <p className="pointer-events-none absolute left-3 top-3 z-20 rounded-full bg-black/55 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-white">Live video</p> : null}
           </div>
           {profile?.scan_verified ? <ExtraPhotos /> : null}
           <div className="space-y-2 p-4">
-            <VerifiedBadge />
+            {profile?.scan_verified ? <VerifiedBadge /> : null}
             <h1 className="font-serif text-4xl">{profile?.display_name}</h1>
             <p className="text-sm capitalize text-muted">{profile?.gender} · {profile?.score_visibility} pool · {email}</p>
-            <ScorePills mine scan={profile?.latest_score ?? null} peoples={profile?.peoples_score ?? null} votes={profile?.peoples_vote_count ?? 0} visibility={profile?.score_visibility ?? "public"} />
-            {profile?.latest_score != null ? <p className="text-sm">{formatScore(profile.latest_score)} /10 · {profile.percentile != null ? `${Number(profile.percentile).toFixed(1)}th percentile` : ""}</p> : null}
-            {profile?.score_visibility === "private" ? <p className="text-xs text-muted">These numbers stay on your profile. Other Private-pool members do not see them.</p> : null}
+            <p className="font-serif text-5xl leading-none">{formatScore(profile?.peoples_score) ?? "—"}<span className="ml-2 font-sans text-lg text-muted">/10</span></p>
+            <ScorePills mine peoples={profile?.peoples_score ?? null} votes={profile?.peoples_vote_count ?? 0} visibility={profile?.score_visibility ?? "public"} />
+            {profile?.initial_self_score != null ? <p className="text-xs text-muted">Starting rating {formatScore(profile.initial_self_score)}/10 counts as 1 vote.</p> : null}
+            {profile?.score_visibility === "private" ? <p className="text-xs text-muted">Your People&apos;s Rating stays on your profile. Other Private-pool members do not see it.</p> : null}
           </div>
         </div>
-        {profile?.latest_score != null ? <BellCurve score={Number(profile.latest_score)} caption="Your scan on the normal curve." /> : null}
-        {metrics ? (
-          <ul className="space-y-2">
-            {METRIC_META.map((metric) => (
-              <li key={metric.key} className="flex justify-between text-sm"><span>{metric.label}</span><strong>{metrics.subscores?.[metric.key]?.toFixed?.(1) ?? "—"}</strong></li>
-            ))}
-          </ul>
-        ) : null}
+        {profile?.peoples_score != null ? <BellCurve score={Number(profile.peoples_score)} caption="Your People's Rating on the curve." /> : null}
         <div className="rounded-3xl bg-blush p-4">
-          <p className="text-sm font-semibold">{expiresIn > 0 ? `Scan expires in ${formatDuration(expiresIn)}` : "Your live scan needs a refresh."}</p>
-          <a href="/scan" className="btn btn-primary mt-3 w-full">Re-Scan Now</a>
+          <p className="text-sm font-semibold">{expiresIn > 0 ? `Live video expires in ${formatDuration(expiresIn)}` : "Your live video check needs a refresh."}</p>
+          <a href="/scan" className="btn btn-primary mt-3 w-full">{profile?.scan_video_path ? "Re-record live video" : "Record live video"}</a>
         </div>
         <div className="grid grid-cols-2 gap-2">
           {(["public", "private"] as const).map((pool) => (
@@ -143,15 +128,6 @@ function ProfileScreen() {
         <Button type="submit" className="w-full" disabled={busy}>{busy ? "Saving" : "Save profile"}</Button>
       </form>
         <AfterDarkSettings />
-        <section className="space-y-2">
-          <h2 className="font-serif text-3xl">Scan history</h2>
-          {scans.map((scan) => (
-            <div key={scan.id} className="flex justify-between rounded-2xl bg-blush px-3 py-2 text-sm">
-              <span>{formatScore(Number(scan.score))} /10 · {Number(scan.percentile).toFixed(1)}th</span>
-              <span className="text-muted">{formatWhen(scan.captured_at)}{scan.liveness_passed ? " · live" : ""}</span>
-            </div>
-          ))}
-        </section>
         <Button type="button" variant="danger" className="w-full" onClick={() => {
           void (async () => {
             try {
