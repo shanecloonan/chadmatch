@@ -88,7 +88,7 @@ export default function AuthPage() {
   return (
     <Frame>
       <form onSubmit={(event) => void submit(event)} className="flex min-h-full flex-col px-5 py-8">
-        <a href="/" className="mx-auto"><img src="/chadmatch-logo.jpg" alt="Chad Match" className="h-20 w-20 rounded-full object-cover" /></a>
+        <a href="/" className="mx-auto"><img src="/chadmatch-logo.jpg" alt="Rating Match" className="h-20 w-20 rounded-full object-cover" /></a>
         <h1 className="mt-4 text-center font-serif text-5xl">Welcome in.</h1>
         <p className="mt-2 text-center text-sm text-body">Men meet women. A live video check comes right after your profile.</p>
         <div className="mt-6 grid grid-cols-2 rounded-full bg-blush p-1">

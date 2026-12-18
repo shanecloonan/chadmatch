@@ -16,7 +16,7 @@ export default function HomePage() {
     <div className="landing">
       <header className="hero">
         <h1>
-          <img className="logo" src="/chadmatch-logo.jpg" alt="Chad Match" width={1408} height={1408} />
+          <img className="logo" src="/chadmatch-logo.jpg" alt="Rating Match" width={1408} height={1408} />
         </h1>
         <p className="tagline">Looksmatched Dating.</p>
         <EnterApp />
@@ -191,7 +191,7 @@ export default function HomePage() {
 
       <section className="band closing" aria-labelledby="close-title">
         <div className="wrap">
-          <p className="kicker"><i /> Chad Match</p>
+          <p className="kicker"><i /> Rating Match</p>
           <h2 id="close-title">Looksmatched Dating.</h2>
           <p className="lede">A People&apos;s Rating out of 10, a 20-second live video, and a casual pool when you want one.</p>
           <EnterApp />
@@ -199,7 +199,7 @@ export default function HomePage() {
       </section>
 
       <footer className="wrap foot">
-        <p className="font-semibold">Chad Match</p>
+        <p className="font-semibold">Rating Match</p>
         <p className="muted">© {new Date().getFullYear()}</p>
       </footer>
     </div>

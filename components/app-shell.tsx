@@ -19,9 +19,9 @@ export function AppShell({ children, title, header }: { children: React.ReactNod
     <div className="app-bg">
       <div className="app-frame">
         <header className="flex shrink-0 items-center gap-3 border-b border-black/5 px-4 pb-3 pt-[max(12px,env(safe-area-inset-top))]">
-          <img src="/chadmatch-logo.jpg" alt="" className="h-9 w-9 rounded-full object-cover" />
+          <img src="/chadmatch-logo.jpg" alt="Rating Match" className="h-9 w-9 rounded-full object-cover" />
           <div className="min-w-0 flex-1">
-            <p className="font-serif text-[22px] leading-none">Chad Match</p>
+            <p className="font-serif text-[22px] leading-none">Rating Match</p>
             {title ? <p className="mt-1 truncate text-xs text-muted">{title}</p> : null}
           </div>
           {header}

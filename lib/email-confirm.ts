@@ -1,4 +1,4 @@
-const FALLBACK_CONFIRM_URL = "https://chadmatch.com/auth/callback";
+const FALLBACK_CONFIRM_URL = "https://ratingmatch.com/auth/callback";
 
 const EMAIL_OTP_TYPES = ["signup", "invite", "magiclink", "recovery", "email_change", "email"] as const;
 
