@@ -17,7 +17,8 @@ export default function HomePage() {
         <div className="wrap">
           <p className="kicker"><i aria-hidden="true" /> The face scan</p>
           <h2 id="scan-title">Scored out of 10.</h2>
-          <p className="lede">Anyone who passes a real-time live scan is in. Men meet women, women meet men. There is no percentile gate and no curated photo. The portrait is the scan itself.</p>
+          <p className="lede">Anyone who passes a real-time live scan is in. There is no percentile gate and no curated photo. The portrait is the scan itself.</p>
+          <p className="lede">Men meet women, women meet men. Matching stays male-female so the product stays simple and clear: no preference menu, no extra onboarding, and nothing extra on screen. Men are matched with women, and women with men, in one scoring pool. The limit is a design choice. It is not a judgment on anyone’s lifestyle.</p>
           <div className="grid-2">
             <figure className="card overflow-hidden">
               <svg viewBox="20 28 360 416" role="img" aria-label="Portrait with facial landmark points.">
