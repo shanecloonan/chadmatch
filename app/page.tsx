@@ -9,16 +9,14 @@ export default function HomePage() {
         <h1>
           <img className="logo" src="/chadmatch-logo.jpg" alt="Chad Match" width={1408} height={1408} />
         </h1>
-        <p className="tagline">Scored out of 10.</p>
-        <span className="tick" aria-hidden="true" />
-        <p className="rule">A live face scan, a People&apos;s Rating, and matches who land next to yours.</p>
+        <p className="tagline">Looksmatched Dating.</p>
         <EnterApp />
       </header>
 
       <section className="band band-blush" aria-labelledby="scan-title">
         <div className="wrap">
-          <p className="kicker"><i aria-hidden="true" /> The standard</p>
-          <h2 id="scan-title">The face scan</h2>
+          <p className="kicker"><i aria-hidden="true" /> The face scan</p>
+          <h2 id="scan-title">Scored out of 10.</h2>
           <p className="lede">Anyone who passes a real-time live scan is in. Men meet women, women meet men. There is no percentile gate and no curated photo. The portrait is the scan itself.</p>
           <div className="grid-2">
             <figure className="card overflow-hidden">
