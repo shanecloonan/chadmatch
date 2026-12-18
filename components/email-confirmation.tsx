@@ -124,9 +124,9 @@ async function settleConfirmation(): Promise<Outcome> {
 }
 
 function confirmationTask() {
-  const holder = window as Window & { __chadmatchEmailConfirm?: ConfirmCache };
-  if (!holder.__chadmatchEmailConfirm) holder.__chadmatchEmailConfirm = { task: settleConfirmation() };
-  return holder.__chadmatchEmailConfirm.task;
+  const holder = window as Window & { __ratingmatchEmailConfirm?: ConfirmCache };
+  if (!holder.__ratingmatchEmailConfirm) holder.__ratingmatchEmailConfirm = { task: settleConfirmation() };
+  return holder.__ratingmatchEmailConfirm.task;
 }
 
 const EXPIRED: Outcome = { status: "expired", hasSession: false, continueHref: SIGN_IN };
@@ -169,12 +169,12 @@ export function ConfirmationScreen({ outcome }: { outcome: Outcome | null }) {
   return (
     <Frame>
       <div className="flex min-h-full flex-col px-6 py-10">
-        <img src="/chadmatch-logo.jpg" alt="Chad Match" className="mx-auto h-auto w-40" />
+        <img src="/chadmatch-logo.jpg" alt="Rating Match" className="mx-auto h-auto w-40" />
         <div className="mt-6 rounded-[28px] bg-blush px-5 py-7 text-center" aria-live="polite">
           {status === "checking" ? (
             <>
               <h1 className="font-serif text-4xl leading-none tracking-tight">Confirming your email…</h1>
-              <p className="mx-auto mt-3 max-w-xs text-sm leading-relaxed text-body">One moment while Chad Match finishes signing you up.</p>
+              <p className="mx-auto mt-3 max-w-xs text-sm leading-relaxed text-body">One moment while Rating Match finishes signing you up.</p>
             </>
           ) : null}
           {status === "confirmed" ? (
@@ -185,8 +185,8 @@ export function ConfirmationScreen({ outcome }: { outcome: Outcome | null }) {
               <p className="mt-3 font-serif text-2xl leading-none text-pink">Your email is confirmed.</p>
               <p className="mx-auto mt-3 max-w-xs text-sm leading-relaxed text-body">
                 {hasSession
-                  ? "Welcome to Chad Match. Set up your profile next. The live video check comes right after."
-                  : "Sign in to Chad Match to finish your profile. If this link opened in Mail, the button below takes you there."}
+                  ? "Welcome to Rating Match. Set up your profile next. The live video check comes right after."
+                  : "Sign in to Rating Match to finish your profile. If this link opened in Mail, the button below takes you there."}
               </p>
             </>
           ) : null}
@@ -203,10 +203,10 @@ export function ConfirmationScreen({ outcome }: { outcome: Outcome | null }) {
           <noscript>
             <div className="mt-6 flex flex-col gap-3">
               <a className="btn btn-primary w-full" href={SIGN_IN}>
-                Sign in to Chad Match
+                Sign in to Rating Match
               </a>
               <a className="btn btn-ghost w-full" href="/">
-                Back to chadmatch.com
+                Back to ratingmatch.com
               </a>
             </div>
           </noscript>
@@ -214,7 +214,7 @@ export function ConfirmationScreen({ outcome }: { outcome: Outcome | null }) {
           <div className="mt-6 flex flex-col gap-3">
             {status === "confirmed" ? (
               <Button type="button" className="w-full" onClick={() => go(primaryHref)}>
-                {hasSession ? "Continue to setup" : "Sign in to Chad Match"}
+                {hasSession ? "Continue to setup" : "Sign in to Rating Match"}
               </Button>
             ) : (
               <Button type="button" className="w-full" onClick={() => go(SIGN_IN)}>
@@ -222,7 +222,7 @@ export function ConfirmationScreen({ outcome }: { outcome: Outcome | null }) {
               </Button>
             )}
             <Button type="button" variant="ghost" className="w-full" onClick={() => go("/")}>
-              {status === "expired" ? "Back to Chad Match" : "Back to chadmatch.com"}
+              {status === "expired" ? "Back to Rating Match" : "Back to ratingmatch.com"}
             </Button>
           </div>
         )}

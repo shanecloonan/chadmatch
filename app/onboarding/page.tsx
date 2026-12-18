@@ -98,7 +98,7 @@ function OnboardingForm() {
   return (
     <Frame>
       <form onSubmit={(event) => void save(event)} className="space-y-4 px-5 py-6">
-        <img src="/chadmatch-logo.jpg" alt="" className="h-12 w-12 rounded-full object-cover" />
+        <img src="/chadmatch-logo.jpg" alt="Rating Match" className="h-12 w-12 rounded-full object-cover" />
         <h1 className="font-serif text-5xl leading-none">Your profile</h1>
         <p className="text-sm leading-relaxed text-body">Men match with women, and women match with men. Height and weight are required. The next step is a 20-second live video check.</p>
         <Field label="Display name"><input value={name} onChange={(event) => setName(event.target.value)} maxLength={40} /></Field>

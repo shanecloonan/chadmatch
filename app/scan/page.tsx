@@ -106,7 +106,7 @@ function ScanScreen() {
         <div className="space-y-4 px-4 py-5">
           {error ? <Notice>{error}</Notice> : null}
           <section className="space-y-3">
-            <img src="/chadmatch-logo.jpg" alt="" className="h-14 w-14 rounded-full object-cover" />
+            <img src="/chadmatch-logo.jpg" alt="Rating Match" className="h-14 w-14 rounded-full object-cover" />
             <h1 className="font-serif text-5xl leading-none">A live video check.</h1>
             <p className="text-sm leading-relaxed text-body">
               Twenty seconds on camera: look straight, turn left, turn right, then a natural smile and a slight nod. The clip stays locked as Card #1 for 30 days. Nothing is taken from your gallery.

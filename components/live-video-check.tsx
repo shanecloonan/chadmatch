@@ -673,10 +673,10 @@ async function streamFromGesture(first: Promise<MediaStream>) {
 function cameraErrorMessage(error: unknown) {
   const name = error instanceof DOMException ? error.name : "";
   if (name === "NotAllowedError" || name === "PermissionDeniedError") {
-    return "Camera access was blocked. In Safari, allow the camera for chadmatch.com, then tap Try again.";
+    return "Camera access was blocked. In Safari, allow the camera for ratingmatch.com, then tap Try again.";
   }
   if (name === "SecurityError") {
-    return "Safari blocked the camera. Open https://chadmatch.com in Safari and allow camera access.";
+    return "Safari blocked the camera. Open https://ratingmatch.com in Safari and allow camera access.";
   }
   if (name === "NotFoundError" || name === "DevicesNotFoundError") {
     return "No camera was found on this device.";

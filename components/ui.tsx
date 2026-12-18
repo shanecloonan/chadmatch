@@ -37,7 +37,7 @@ export function Notice({ children, tone = "error" }: { children: ReactNode; tone
 export function Loader({ label = "Loading" }: { label?: string }) {
   return (
     <div className="grid flex-1 place-items-center gap-3 p-8 text-center">
-      <img src="/chadmatch-logo.jpg" alt="" className="h-16 w-16 rounded-full object-cover" />
+      <img src="/chadmatch-logo.jpg" alt="Rating Match" className="h-16 w-16 rounded-full object-cover" />
       <p className="text-sm text-muted">{label}</p>
     </div>
   );

@@ -375,7 +375,7 @@ export function DiscoverBoard() {
       {match ? (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-6" role="dialog" aria-label="It's a match">
           <div className="w-full max-w-sm rounded-[28px] bg-white p-6 text-center">
-            <img src="/chadmatch-logo.jpg" alt="" className="mx-auto h-16 w-16 rounded-full object-cover" />
+            <img src="/chadmatch-logo.jpg" alt="Rating Match" className="mx-auto h-16 w-16 rounded-full object-cover" />
             <h2 className="mt-4 font-serif text-5xl">It&apos;s a Match!</h2>
             <p className="mt-2 text-sm text-body">{match.name} is ready to talk.</p>
             <div className="mt-5 space-y-2">
