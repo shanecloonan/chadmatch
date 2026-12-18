@@ -25,6 +25,7 @@ export type Profile = {
   last_scan_at: string | null;
   scan_expires_at: string | null;
   avatar_path: string | null;
+  extra_photo_paths: string[];
   active_mode: ActiveMode;
   score_visibility: ScoreVisibility;
   peoples_score: number | null;
@@ -44,6 +45,7 @@ export type DiscoverProfile = {
   height_cm: number | null;
   weight_lbs: number | null;
   avatar_path: string | null;
+  extra_photo_paths: string[] | null;
   score_visibility: ScoreVisibility | null;
   latest_score: number | null;
   percentile: number | null;
@@ -155,4 +157,4 @@ export type GlobePin = {
 };
 
 export const PROFILE_COLUMNS =
-  "id, display_name, gender, birth_year, city, region, lat, lng, bio, height_cm, weight_lbs, latest_score, percentile, admission_status, scan_verified, last_scan_at, scan_expires_at, avatar_path, active_mode, score_visibility, peoples_score, peoples_vote_count, created_at, updated_at";
+  "id, display_name, gender, birth_year, city, region, lat, lng, bio, height_cm, weight_lbs, latest_score, percentile, admission_status, scan_verified, last_scan_at, scan_expires_at, avatar_path, extra_photo_paths, active_mode, score_visibility, peoples_score, peoples_vote_count, created_at, updated_at";

@@ -1,10 +1,12 @@
 # Chad Match architecture
 
-Chad Match is a mobile-first Next.js app. Profiles are live-scan portraits only. Men match with women, and women match with men. Passing the live scan is enough to enter. There is no percentile gate.
+Chad Match is a mobile-first Next.js app. The live face scan is always the first photo people see. After a passed scan, a member can add up to 3 extra photos. Men match with women, and women match with men. Passing the live scan is enough to enter. There is no percentile gate.
 
 ## Live scan
 
 MediaPipe Face Landmarker reads 478 landmarks from the front camera, with blendshapes for a blink and a relaxed expression. The guided check is: look straight and blink, turn slightly left, turn slightly right, hold neutral. The portrait is a JPEG of that frame in the private `cm-scans` bucket. `cm_submit_face_scan` stores the score and sets admission.
+
+Optional extras live in the same private `cm-scans` bucket at `<user_id>/extra-<timestamp>.<ext>` and are stored on `cm_profiles.extra_photo_paths` (maximum 3). Discover and related profiles return that array. The live scan stays slide 1.
 
 The open weights are canthal tilt, gonial angle, IPD ratio, fWHR, midface ratio, bilateral symmetry, jawline definition, and skin clarity. Skin clarity is the lighting-normalized luminance variation of the cheeks and forehead. It does not score skin color. Each measure becomes a z-score against a published ideal, and the weighted z-score becomes a /10 and a normal-curve percentile. Scans expire after 30 days.
 

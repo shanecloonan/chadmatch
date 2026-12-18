@@ -10,7 +10,7 @@ import { BAND_LABEL, distanceBand, errorText, formatScore, groupByDistance, mile
 import { effectiveScore } from "@/lib/scoring";
 import { normalizeDiscover } from "@/lib/profile";
 import type { DiscoverProfile, DiscoverTab, GlobePin, MatchRow, TierDrop } from "@/lib/types";
-import { Portrait } from "@/components/portrait";
+import { PhotoStack } from "@/components/photo-stack";
 import { BodyStats, ScorePills, VerifiedBadge } from "@/components/scores";
 import { RateControl } from "@/components/rate-control";
 import { Button, Empty, Notice } from "@/components/ui";
@@ -248,8 +248,8 @@ export function DiscoverBoard() {
             window.addEventListener("pointerup", up);
           }}>
             <div className="relative aspect-[3/4]">
-              <Portrait path={card.avatar_path} alt={card.display_name || "Member"} className="h-full w-full" />
-              <div className="absolute inset-x-0 bottom-0 space-y-2 bg-gradient-to-t from-black/75 to-transparent p-4 text-white">
+              <PhotoStack avatarPath={card.avatar_path} extraPaths={card.extra_photo_paths} alt={card.display_name || "Member"} className="h-full w-full" />
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 space-y-2 bg-gradient-to-t from-black/75 to-transparent p-4 text-white">
                 <p className="text-xs font-bold uppercase tracking-wider">{BAND_LABEL[distanceBand(card.distance_miles)]}</p>
                 <h2 className="font-serif text-4xl">{card.display_name} {card.birth_year ? new Date().getFullYear() - card.birth_year : ""}</h2>
                 <p className="text-sm text-white/85">{personAgeLine(card)}</p>
@@ -276,15 +276,13 @@ export function DiscoverBoard() {
             <h3 className="text-xs font-bold uppercase tracking-[0.14em] text-muted">{group.label}</h3>
             {group.items.map((person) => (
               <article key={person.id} className="space-y-3 rounded-3xl bg-white p-3 shadow-sm ring-1 ring-black/5">
-                <div className="flex gap-3">
-                  <Portrait path={person.avatar_path} alt={person.display_name || "Member"} className="h-24 w-20 rounded-2xl" />
-                  <div className="min-w-0 space-y-1">
+                <PhotoStack avatarPath={person.avatar_path} extraPaths={person.extra_photo_paths} alt={person.display_name || "Member"} className="aspect-[3/4] w-full rounded-2xl" />
+                <div className="min-w-0 space-y-1">
                     <h3 className="font-serif text-2xl leading-none">{person.display_name}</h3>
                     <p className="text-sm text-muted">{personAgeLine(person)}</p>
                     <BodyStats height={person.height_cm} weight={person.weight_lbs} audit={person} />
                     <ScorePills scan={person.latest_score} peoples={person.peoples_score} votes={person.peoples_vote_count} visibility={person.score_visibility} />
                     <VerifiedBadge />
-                  </div>
                 </div>
                 {person.bio ? <p className="text-sm leading-relaxed text-body">{person.bio}</p> : null}
                 {tab === "rate" ? <RateControl targetId={person.id} initial={person.my_vote} onRated={(result) => setPeople((rows) => rows.map((row) => row.id === person.id ? { ...row, ...result } : row))} /> : null}
@@ -305,15 +303,13 @@ export function DiscoverBoard() {
             const person = relatedById.get(drop.candidate_id);
             return (
               <article key={drop.id} className="space-y-3 rounded-3xl bg-white p-3 ring-1 ring-black/5">
-                <div className="flex gap-3">
-                  <Portrait path={person?.avatar_path} alt={person?.display_name || "Member"} className="h-24 w-20 rounded-2xl" />
-                  <div className="space-y-1">
+                <PhotoStack avatarPath={person?.avatar_path} extraPaths={person?.extra_photo_paths} alt={person?.display_name || "Member"} className="aspect-[3/4] w-full rounded-2xl" />
+                <div className="space-y-1">
                     <p className="text-xs font-bold text-muted">#{drop.rank_order}</p>
                     <h3 className="font-serif text-2xl">{person?.display_name || "Member"}</h3>
                     {person ? <p className="text-sm text-muted">{personAgeLine(person)}</p> : null}
                     {person ? <BodyStats height={person.height_cm} weight={person.weight_lbs} audit={person} /> : null}
                     {person ? <ScorePills scan={person.latest_score} peoples={person.peoples_score} votes={person.peoples_vote_count} visibility={person.score_visibility} /> : null}
-                  </div>
                 </div>
                 <Button type="button" className="w-full" disabled={busy || drop.user_locked_in} onClick={() => void lockIn(drop, person?.display_name || "Someone")}>{drop.user_locked_in ? "Locked in" : "Lock In"}</Button>
               </article>

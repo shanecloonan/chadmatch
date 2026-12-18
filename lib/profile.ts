@@ -12,6 +12,7 @@ export function normalizeProfile(row: Profile): Profile {
     lng: num(row.lng),
     weight_lbs: row.weight_lbs == null ? null : Number(row.weight_lbs),
     height_cm: row.height_cm == null ? null : Number(row.height_cm),
+    extra_photo_paths: Array.isArray(row.extra_photo_paths) ? row.extra_photo_paths.slice(0, 3) : [],
   };
 }
 
@@ -26,6 +27,7 @@ export function normalizeDiscover(row: DiscoverProfile): DiscoverProfile {
     distance_miles: row.distance_miles == null ? null : Number(row.distance_miles),
     height_cm: row.height_cm == null ? null : Number(row.height_cm),
     weight_lbs: row.weight_lbs == null ? null : Number(row.weight_lbs),
+    extra_photo_paths: Array.isArray(row.extra_photo_paths) ? row.extra_photo_paths.filter(Boolean).slice(0, 3) : [],
     audit_total: row.audit_total == null ? 0 : Number(row.audit_total),
     height_accurate: Number(row.height_accurate ?? 0),
     height_shorter: Number(row.height_shorter ?? 0),
