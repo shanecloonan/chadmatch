@@ -20,7 +20,7 @@ export default async function HomePage() {
     <div className="landing">
       <header className="hero">
         <h1>
-          <img className="logo" src="/chadmatch-logo.jpg" alt={t("meta.logoAlt")} width={1408} height={1408} />
+          <img className="logo" src="/x10-logo.jpg" alt={t("meta.logoAlt")} width={1408} height={1408} />
         </h1>
         <p className="tagline"><Copy k="home.hero.tagline" /></p>
         <EnterApp />

@@ -121,7 +121,7 @@ export default function AuthPage() {
   return (
     <Frame>
       <form onSubmit={(event) => void (forgot ? sendReset(event) : submit(event))} className="flex min-h-full flex-col px-5 py-8">
-        <a href="/" className="mx-auto"><img src="/chadmatch-logo.jpg" alt={t("meta.logoAlt")} className="h-20 w-20 rounded-full object-cover" /></a>
+        <a href="/" className="mx-auto"><img src="/x10-logo.jpg" alt={t("meta.logoAlt")} className="h-20 w-20 rounded-full object-cover" /></a>
         <h1 className="mt-4 text-center font-serif text-5xl">{forgot ? <Copy k="auth.forgot.title" /> : <Copy k="auth.welcome" />}</h1>
         <p className="mt-2 text-center text-sm text-body">{forgot ? <Copy k="auth.forgot.body" /> : <Copy k="auth.lede" />}</p>
         {forgot ? null : (
