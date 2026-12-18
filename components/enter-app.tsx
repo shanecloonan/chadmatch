@@ -28,8 +28,7 @@ export function EnterApp() {
   }
   return (
     <div className="cta-row">
-      <Link className="btn btn-primary cta" href="/auth?tab=signup">Join with Email</Link>
-      <Link className="btn btn-ghost cta" href="/auth?tab=signin">Sign In</Link>
+      <Link className="btn btn-primary cta" href="/auth">Sign In</Link>
     </div>
   );
 }

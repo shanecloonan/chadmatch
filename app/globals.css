@@ -109,13 +109,12 @@ img { max-width: 100%; }
 .landing .tagline {
   margin: 8px 0 0;
   font-family: var(--font-serif);
-  font-size: clamp(36px, 6vw, 64px);
-  line-height: 0.95;
+  font-size: clamp(26px, 6.4vw, 52px);
+  line-height: 1;
   letter-spacing: -0.03em;
+  white-space: nowrap;
 }
-.landing .tick { display: block; width: 28px; height: 2px; margin: 18px auto 0; background: #ff2d78; border-radius: 2px; }
-.landing .rule { max-width: 38ch; margin: 14px auto 0; font-weight: 500; letter-spacing: -0.014em; color: var(--color-body); }
-.landing .cta-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 26px; }
+.landing .cta-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 28px; }
 .landing .cta { text-decoration: none; min-width: 168px; }
 .landing .band { padding: 88px 0; }
 .landing .band-blush { background: #f7f2f3; }
