@@ -10,6 +10,7 @@ import { BAND_LABEL, distanceBand, errorText, formatScore, groupByDistance, mile
 import { effectiveScore } from "@/lib/scoring";
 import { normalizeDiscover } from "@/lib/profile";
 import type { DiscoverProfile, DiscoverTab, GlobePin, MatchRow, TierDrop } from "@/lib/types";
+import { AfterDarkPill } from "@/components/after-dark-preview";
 import { PhotoStack } from "@/components/photo-stack";
 import { BodyStats, ScorePills, VerifiedBadge } from "@/components/scores";
 import { RateControl } from "@/components/rate-control";
@@ -249,6 +250,7 @@ export function DiscoverBoard() {
           }}>
             <div className="relative aspect-[3/4]">
               <PhotoStack avatarPath={card.avatar_path} extraPaths={card.extra_photo_paths} alt={card.display_name || "Member"} className="h-full w-full" />
+              <div className="absolute right-3 top-3 z-30"><AfterDarkPill person={card} /></div>
               <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 space-y-2 bg-gradient-to-t from-black/75 to-transparent p-4 text-white">
                 <p className="text-xs font-bold uppercase tracking-wider">{BAND_LABEL[distanceBand(card.distance_miles)]}</p>
                 <h2 className="font-serif text-4xl">{card.display_name} {card.birth_year ? new Date().getFullYear() - card.birth_year : ""}</h2>
@@ -278,7 +280,10 @@ export function DiscoverBoard() {
               <article key={person.id} className="space-y-3 rounded-3xl bg-white p-3 shadow-sm ring-1 ring-black/5">
                 <PhotoStack avatarPath={person.avatar_path} extraPaths={person.extra_photo_paths} alt={person.display_name || "Member"} className="aspect-[3/4] w-full rounded-2xl" />
                 <div className="min-w-0 space-y-1">
-                    <h3 className="font-serif text-2xl leading-none">{person.display_name}</h3>
+                    <div className="flex items-start justify-between gap-2">
+                      <h3 className="font-serif text-2xl leading-none">{person.display_name}</h3>
+                      <AfterDarkPill person={person} />
+                    </div>
                     <p className="text-sm text-muted">{personAgeLine(person)}</p>
                     <BodyStats height={person.height_cm} weight={person.weight_lbs} audit={person} />
                     <ScorePills scan={person.latest_score} peoples={person.peoples_score} votes={person.peoples_vote_count} visibility={person.score_visibility} />
@@ -305,7 +310,10 @@ export function DiscoverBoard() {
               <article key={drop.id} className="space-y-3 rounded-3xl bg-white p-3 ring-1 ring-black/5">
                 <PhotoStack avatarPath={person?.avatar_path} extraPaths={person?.extra_photo_paths} alt={person?.display_name || "Member"} className="aspect-[3/4] w-full rounded-2xl" />
                 <div className="space-y-1">
-                    <p className="text-xs font-bold text-muted">#{drop.rank_order}</p>
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="text-xs font-bold text-muted">#{drop.rank_order}</p>
+                      {person ? <AfterDarkPill person={person} /> : null}
+                    </div>
                     <h3 className="font-serif text-2xl">{person?.display_name || "Member"}</h3>
                     {person ? <p className="text-sm text-muted">{personAgeLine(person)}</p> : null}
                     {person ? <BodyStats height={person.height_cm} weight={person.weight_lbs} audit={person} /> : null}

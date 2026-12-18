@@ -28,6 +28,8 @@ Classic Swipe writes `cm_swipes`. A mutual like creates a match. Tier Drops lock
 
 Height (stored as centimeters) and weight (pounds, 70–600) are required. Seven days after a match, `cm_submit_reality_audit` accepts one height check and one weight check. The server enforces the wait, one audit per match, and a cap of about 60% of eligible matches. Totals ride along on discover and related profiles.
 
-## Future roadmap
+## After Dark
 
-Optional SFW vs NSFW mode toggle.
+After Dark is a separate, non-explicit casual pool. It is opt-in (`after_dark_enabled`) and does not use the face-scan score. Members set an optional alias, headline, and vibe photo at `<user_id>/after-dark/<file>` in the private `cm-scans` bucket. `after_dark_linked` adds an After Dark pill on the normal discover card.
+
+The deck and ratings come from `cm_get_after_dark_profiles` (`swipe` or `rate`). Swipes go through `cm_after_dark_swipe`. Ratings go through `cm_cast_after_dark_vote` and land on `after_dark_score` / `after_dark_vote_count`. Chat is realtime on `cm_after_dark_messages`. `cm_toggle_after_dark_reveal` opens the main face card only after both people reveal. `cm_get_after_dark_matches` fills the revealed main-profile columns only when `both_revealed` is true.
