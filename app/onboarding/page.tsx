@@ -5,6 +5,7 @@ import { RequireSession, useAuth } from "@/components/auth-provider";
 import { hardNavigate } from "@/lib/navigate";
 import { Frame } from "@/components/app-shell";
 import { LocationButton, StatureFields } from "@/components/profile-fields";
+import { InitialRatingField, roundScore } from "@/components/initial-rating";
 import { Button, Field, Notice } from "@/components/ui";
 import { createBrowserSupabase } from "@/lib/supabase";
 import { cmToFeetInches, errorText, feetInchesToCm } from "@/lib/format";
@@ -26,8 +27,13 @@ function OnboardingForm() {
   const [bio, setBio] = useState(profile?.bio ?? "");
   const [pool, setPool] = useState<ScoreVisibility>(profile?.score_visibility ?? "public");
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(profile?.lat != null && profile.lng != null ? { lat: profile.lat, lng: profile.lng } : null);
+  const [initialScore, setInitialScore] = useState(profile?.initial_self_score ?? 6.5);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (profile?.initial_self_score != null) setInitialScore(profile.initial_self_score);
+  }, [profile?.initial_self_score]);
 
   useEffect(() => {
     if (!profile) return;
@@ -74,6 +80,12 @@ function OnboardingForm() {
         setError(errorText(saveError));
         return;
       }
+      const { error: scoreError } = await supabase.rpc("cm_set_initial_score", { p_score: roundScore(initialScore) });
+      if (scoreError) {
+        await refresh();
+        setError(errorText(scoreError));
+        return;
+      }
       await refresh();
       hardNavigate("/scan");
     } catch (cause) {
@@ -88,7 +100,7 @@ function OnboardingForm() {
       <form onSubmit={(event) => void save(event)} className="space-y-4 px-5 py-6">
         <img src="/chadmatch-logo.jpg" alt="" className="h-12 w-12 rounded-full object-cover" />
         <h1 className="font-serif text-5xl leading-none">Your profile</h1>
-        <p className="text-sm leading-relaxed text-body">Men match with women, and women match with men. Height and weight are required. The next step is a live face scan.</p>
+        <p className="text-sm leading-relaxed text-body">Men match with women, and women match with men. Height and weight are required. The next step is a 20-second live video check.</p>
         <Field label="Display name"><input value={name} onChange={(event) => setName(event.target.value)} maxLength={40} /></Field>
         <div className="grid grid-cols-2 gap-2">
           {(["man", "woman"] as const).map((item) => (
@@ -117,8 +129,9 @@ function OnboardingForm() {
             </button>
           ))}
         </div>
+        <InitialRatingField value={initialScore} onChange={setInitialScore} disabled={busy} />
         {error ? <Notice>{error}</Notice> : null}
-        <Button type="submit" className="w-full" disabled={busy}>{busy ? "Saving" : "Continue to scan"}</Button>
+        <Button type="submit" className="w-full" disabled={busy}>{busy ? "Saving" : "Continue to live video"}</Button>
       </form>
     </Frame>
   );

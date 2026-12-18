@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Heart, Reply } from "lucide-react";
 import { createBrowserSupabase } from "@/lib/supabase";
-import { errorText, formatScore, formatWhen } from "@/lib/format";
+import { errorText, formatWhen } from "@/lib/format";
 import type { LoungeMessage, ReactionRow } from "@/lib/types";
 import { useAuth } from "@/components/auth-provider";
 import { Portrait } from "@/components/portrait";
@@ -139,7 +139,6 @@ export function Lounge() {
           const hearts = reactions.filter((item) => item.message_id === message.id && item.emoji === "heart");
           const mine = hearts.some((item) => item.user_id === userId);
           const quoted = messages.find((item) => item.id === message.reply_to_id);
-          const showScore = message.sender_score_visibility === "public" && message.sender_score != null;
           return (
             <article key={message.id} className="flex gap-2" onDoubleClick={() => void toggleHeart(message.id)} onTouchEnd={() => {
               const now = Date.now();
@@ -152,7 +151,6 @@ export function Lounge() {
                   <span className="font-semibold">{message.sender_name || "Member"}</span>
                   <span className="text-muted"> · {message.sender_city || "Somewhere"} · {formatWhen(message.created_at)}</span>
                 </p>
-                {showScore ? <p className="mt-1"><span className="chip chip-pink">Scan {formatScore(message.sender_score)}</span></p> : null}
                 <div className="mt-1 rounded-2xl rounded-tl-md bg-blush px-3 py-2">
                   {quoted ? <p className="mb-1 border-l-2 border-pink pl-2 text-xs text-muted">{quoted.sender_name}: {quoted.body}</p> : null}
                   <p className="whitespace-pre-wrap text-sm leading-relaxed">{message.body}</p>

@@ -72,7 +72,7 @@ export function ExtraPhotos() {
     <section className="space-y-3 border-t border-black/5 p-4">
       <div>
         <h2 className="font-serif text-3xl leading-none">Additional Photos (up to 3)</h2>
-        <p className="mt-2 text-sm leading-relaxed text-body">The live scan stays locked in slot 1. These photos are optional and only appear after it.</p>
+        <p className="mt-2 text-sm leading-relaxed text-body">The live video stays locked in slot 1. These photos are optional and only appear after it.</p>
       </div>
       <div className="grid grid-cols-3 gap-2">
         {paths.map((path) => (

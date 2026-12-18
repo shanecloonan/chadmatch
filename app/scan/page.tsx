@@ -2,112 +2,128 @@
 
 import { useEffect, useState } from "react";
 import { RequireProfile, useAuth } from "@/components/auth-provider";
-import { hardNavigate } from "@/lib/navigate";
 import { AppShell } from "@/components/app-shell";
-import { FaceScanner, type ScanCapture } from "@/components/face-scanner";
-import { BellCurve } from "@/components/bell-curve";
+import { InitialRatingField, roundScore } from "@/components/initial-rating";
+import { LiveVideoCheck, type LiveCapture } from "@/components/live-video-check";
 import { Button, Notice } from "@/components/ui";
 import { createBrowserSupabase } from "@/lib/supabase";
 import { errorText, formatDuration, formatScore } from "@/lib/format";
-import { METRIC_META, type ScanMetrics } from "@/lib/scoring";
+import { extensionFor } from "@/lib/live-video";
 import { isAdmitted } from "@/lib/profile";
 
 function ScanScreen() {
-  const { profile, userId, refresh } = useAuth();
-  const [phase, setPhase] = useState<"intro" | "camera" | "saving" | "result">(isAdmitted(profile) ? "result" : "intro");
-  const [capture, setCapture] = useState<ScanCapture | null>(null);
+  const { profile, userId } = useAuth();
+  const needsInitial = profile?.initial_self_score == null;
+  const [phase, setPhase] = useState<"intro" | "camera">("intro");
+  const [initial, setInitial] = useState(profile?.initial_self_score ?? 6.5);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [savedMetrics, setSavedMetrics] = useState<ScanMetrics | null>(null);
 
   useEffect(() => {
-    if (!userId || phase === "camera") return;
-    void createBrowserSupabase()
-      .from("cm_face_scans")
-      .select("metrics")
-      .order("captured_at", { ascending: false })
-      .limit(1)
-      .maybeSingle()
-      .then(({ data }) => setSavedMetrics((data?.metrics as ScanMetrics | null) ?? null));
-  }, [phase, userId]);
+    if (profile?.initial_self_score != null) setInitial(profile.initial_self_score);
+  }, [profile?.initial_self_score]);
 
-  async function finish(next: ScanCapture) {
-    if (!userId) return;
-    setCapture(next);
-    setPhase("saving");
+  async function finish(capture: LiveCapture) {
+    if (!userId || busy) return;
+    setBusy(true);
     setError(null);
-    const path = `${userId}/scan-${Date.now()}.jpg`;
+    const stamp = Date.now();
+    const videoPath = `${userId}/live-video-${stamp}.${extensionFor(capture.contentType)}`;
+    const posterPath = capture.poster ? `${userId}/poster-${stamp}.jpg` : null;
+    const uploaded: string[] = [];
     try {
       const supabase = createBrowserSupabase();
-      const { error: uploadError } = await supabase.storage.from("cm-scans").upload(path, next.blob, { contentType: "image/jpeg", upsert: false });
-      if (uploadError) {
-        setError(errorText(uploadError));
-        setPhase("camera");
+      const jobs: { path: string; result: Promise<{ error: { message: string } | null }> }[] = [
+        {
+          path: videoPath,
+          result: supabase.storage.from("cm-scans").upload(videoPath, capture.video, {
+            contentType: capture.contentType,
+            upsert: false,
+          }),
+        },
+      ];
+      if (posterPath && capture.poster) {
+        jobs.push({
+          path: posterPath,
+          result: supabase.storage.from("cm-scans").upload(posterPath, capture.poster, {
+            contentType: "image/jpeg",
+            upsert: false,
+          }),
+        });
+      }
+      const results = await Promise.all(jobs.map((job) => job.result));
+      const failed = results.findIndex((result) => result.error);
+      if (failed >= 0) {
+        const stored = jobs.filter((_, index) => !results[index]?.error).map((job) => job.path);
+        if (stored.length) await supabase.storage.from("cm-scans").remove(stored);
+        setError(errorText(results[failed]?.error));
         return;
       }
-      const { error: rpcError } = await supabase.rpc("cm_submit_face_scan", {
-        p_score: next.score,
-        p_percentile: next.percentile,
-        p_liveness_passed: true,
-        p_metrics: next.metrics,
-        p_snapshot_path: path,
+      uploaded.push(...jobs.map((job) => job.path));
+      const { error: rpcError } = await supabase.rpc("cm_submit_live_video", {
+        p_video_path: videoPath,
+        p_poster_path: posterPath,
+        p_duration_sec: capture.durationSec,
+        p_initial_score: needsInitial ? roundScore(initial) : null,
       });
       if (rpcError) {
         setError(errorText(rpcError));
-        setPhase("camera");
+        await supabase.storage.from("cm-scans").remove(uploaded);
         return;
       }
-      await refresh();
-      setPhase("result");
+      window.location.assign("/discover");
     } catch (cause) {
       setError(errorText(cause));
-      setPhase("camera");
+    } finally {
+      setBusy(false);
     }
   }
 
-  const metrics = capture?.metrics ?? savedMetrics;
-  const score = capture?.score ?? profile?.latest_score ?? null;
-  const percentile = capture?.percentile ?? profile?.percentile ?? null;
   const expires = profile?.scan_expires_at;
+  const expiresIn = expires ? new Date(expires).getTime() - Date.now() : 0;
+  const admitted = isAdmitted(profile);
 
   return (
-    <AppShell title="Live scan">
+    <AppShell title="Live video">
       {phase === "camera" ? (
-        <FaceScanner notice={error} onCancel={() => setPhase(isAdmitted(profile) ? "result" : "intro")} onCapture={(next) => void finish(next)} />
+        <LiveVideoCheck
+          notice={error}
+          busy={busy}
+          showInitial={needsInitial}
+          initialScore={initial}
+          onInitialScore={setInitial}
+          onCancel={() => {
+            if (!busy) setPhase("intro");
+          }}
+          onSubmit={(capture) => void finish(capture)}
+        />
       ) : (
         <div className="space-y-4 px-4 py-5">
           {error ? <Notice>{error}</Notice> : null}
-          {phase === "intro" ? (
-            <section className="space-y-3">
-              <img src="/chadmatch-logo.jpg" alt="" className="h-14 w-14 rounded-full object-cover" />
-              <h1 className="font-serif text-5xl leading-none">A live scan.</h1>
-              <p className="text-sm leading-relaxed text-body">Look straight and blink, turn slightly left, turn slightly right, then hold a relaxed face. The portrait is captured from the camera. Nothing is uploaded from your gallery.</p>
-              <Button type="button" className="w-full" onClick={() => setPhase("camera")}>Begin scan</Button>
-            </section>
-          ) : null}
-          {phase === "saving" ? <p className="text-sm text-muted">Saving your live scan…</p> : null}
-          {phase === "result" && score != null ? (
-            <section className="space-y-4">
-              <p className="chip chip-pink"><i className="live-dot" /> Live-Scan Verified</p>
-              <h1 className="font-serif text-6xl leading-none">{formatScore(score)}<span className="ml-2 font-sans text-lg text-muted">/10</span></h1>
-              <p className="text-sm text-body">{percentile != null ? `${Number(percentile).toFixed(1)}th percentile on a normal curve.` : "Your scan is in."} {expires ? `Rescan in ${formatDuration(new Date(expires).getTime() - Date.now())}.` : null}</p>
-              <p className="text-sm font-semibold">You&apos;re in. A passed live scan is all it takes.</p>
-              <BellCurve score={Number(score)} caption="Where your score lands. No cutoff." />
-              {metrics ? (
-                <ul className="space-y-3">
-                  {METRIC_META.map((metric) => (
-                    <li key={metric.key}>
-                      <div className="mb-1 flex justify-between text-sm"><span>{metric.label}</span><strong>{metrics.subscores[metric.key].toFixed(1)}</strong></div>
-                      <div className="h-1.5 rounded-full bg-blush-2"><div className="h-full rounded-full bg-gradient-to-r from-pink to-pink-soft" style={{ width: `${metrics.subscores[metric.key] * 10}%` }} /></div>
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-              <div className="grid gap-2">
-                <Button type="button" onClick={() => hardNavigate("/discover")}>Continue to Discover</Button>
-                <Button type="button" variant="ghost" onClick={() => setPhase("camera")}>Re-scan now</Button>
-              </div>
-            </section>
-          ) : null}
+          <section className="space-y-3">
+            <img src="/chadmatch-logo.jpg" alt="" className="h-14 w-14 rounded-full object-cover" />
+            <h1 className="font-serif text-5xl leading-none">A live video check.</h1>
+            <p className="text-sm leading-relaxed text-body">
+              Twenty seconds on camera: look straight, turn left, turn right, then a natural smile and a slight nod. The clip stays locked as Card #1 for 30 days. Nothing is taken from your gallery.
+            </p>
+            {admitted ? (
+              <p className="text-sm font-semibold">
+                {expiresIn > 0 ? `Your live video is current for ${formatDuration(expiresIn)}.` : "Your live video check needs a refresh."}
+              </p>
+            ) : (
+              <p className="text-sm font-semibold">A finished live video admits you for 30 days.</p>
+            )}
+            {needsInitial ? (
+              <InitialRatingField value={initial} onChange={setInitial} />
+            ) : (
+              <p className="text-sm leading-relaxed text-body">
+                Starting rating {formatScore(profile?.initial_self_score)}/10 already counts as 1 vote.
+              </p>
+            )}
+            <Button type="button" className="w-full" onClick={() => { setError(null); setPhase("camera"); }}>
+              {admitted ? "Re-record live video" : "Begin live video"}
+            </Button>
+          </section>
         </div>
       )}
     </AppShell>

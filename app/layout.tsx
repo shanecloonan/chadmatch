@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://chadmatch.com"),
   title: { default: "Chad Match", template: "%s · Chad Match" },
   description:
-    "Chad Match is a live-scan dating app. A face scan out of 10, a People's Rating, and looksmatch within ±1.0. Men meet women. Public or Private pools, approximate distance, a 7-day height and weight reality audit, and an opt-in non-explicit After Dark pool.",
+    "Chad Match is looksmatched dating. A People's Rating out of 10, a 20-second live video check, and looksmatch within ±1.0. Men meet women. Public or Private pools, approximate distance, a 7-day height and weight reality audit, and an opt-in non-explicit After Dark pool.",
   applicationName: "Chad Match",
   icons: {
     icon: [{ url: "/chadmatch-logo.jpg", type: "image/jpeg" }],
@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: "Chad Match",
-    description: "A live face scan out of 10. Looksmatch with people who score next to you.",
+    description: "A People's Rating out of 10. Looksmatch with people who rate next to you.",
     url: "https://chadmatch.com/",
     siteName: "Chad Match",
     images: [{ url: "/chadmatch-logo.jpg", alt: "Chad Match" }],
@@ -27,7 +27,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "Chad Match",
-    description: "A live face scan out of 10. Looksmatch with people who score next to you.",
+    description: "A People's Rating out of 10. Looksmatch with people who rate next to you.",
     images: ["/chadmatch-logo.jpg"],
   },
 };

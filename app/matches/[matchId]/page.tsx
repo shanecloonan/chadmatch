@@ -245,7 +245,7 @@ function ChatScreen() {
           </div>
           {person ? <BodyStats height={person.height_cm} weight={person.weight_lbs} audit={person} /> : null}
           <div className="flex flex-wrap gap-2">
-            {person ? <ScorePills scan={person.latest_score} peoples={person.peoples_score} votes={person.peoples_vote_count} visibility={person.score_visibility} /> : null}
+            {person ? <ScorePills peoples={person.peoples_score} votes={person.peoples_vote_count} visibility={person.score_visibility} /> : null}
             <VerifiedBadge />
           </div>
           {person ? <RateControl targetId={person.id} initial={person.my_vote} /> : null}

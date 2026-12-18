@@ -2,36 +2,33 @@ import { auditSummary, formatScore, formatStature } from "@/lib/format";
 import type { AuditCounts, ScoreVisibility } from "@/lib/types";
 
 export function ScorePills({
-  scan,
   peoples,
   votes,
   visibility,
   mine = false,
   light = false,
 }: {
-  scan: number | null;
   peoples: number | null;
   votes: number | null;
   visibility: ScoreVisibility | null;
   mine?: boolean;
   light?: boolean;
 }) {
-  const hidden = !mine && (visibility === "private" || scan == null);
-  if (hidden) return <span className={light ? "chip chip-dark" : "chip chip-pink"}>Private Pool · Verified</span>;
-  const scanText = formatScore(scan);
-  const peopleText = peoples == null ? "—" : `${formatScore(peoples)} (${votes ?? 0})`;
+  const hidden = !mine && visibility === "private";
+  if (hidden) return <span className={light ? "chip chip-dark" : "chip chip-pink"}>Private pool</span>;
+  const score = formatScore(peoples);
+  const count = votes ?? 0;
   return (
-    <div className="flex flex-wrap gap-1.5">
-      <span className={light ? "chip chip-dark" : "chip chip-pink"}>Scan {scanText ?? "—"}</span>
-      <span className={light ? "chip chip-dark" : "chip"}>People&apos;s {peopleText}</span>
-    </div>
+    <span className={light ? "chip chip-dark" : "chip chip-pink"}>
+      People&apos;s {score ?? "—"}/10 · {count} {count === 1 ? "vote" : "votes"}
+    </span>
   );
 }
 
 export function VerifiedBadge() {
   return (
     <span className="chip chip-pink">
-      <i className="live-dot" aria-hidden="true" /> Live-Scan Verified
+      <i className="live-dot" aria-hidden="true" /> Live Video
     </span>
   );
 }

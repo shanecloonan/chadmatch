@@ -134,7 +134,7 @@ export function AfterDarkSettings({ variant = "profile" }: { variant?: "profile"
       <div>
         <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-white/55">Non-explicit · SFW</p>
         <h2 className="mt-1 font-serif text-3xl leading-none">After Dark / Casual Pool</h2>
-        <p className="mt-2 text-sm leading-relaxed text-white/75">A separate opt-in pool from your main dating deck. Casual vibe only — no explicit nudity. People&apos;s Rating /10, with no AI score. A current live scan is what lets other people see the card.</p>
+        <p className="mt-2 text-sm leading-relaxed text-white/75">A separate opt-in pool from your main dating deck. Casual vibe only — no explicit nudity. People&apos;s Rating /10 is the score. A current live video check is what lets other people see the card.</p>
         {profile && profile.after_dark_vote_count > 0 ? <p className="mt-2 text-sm font-semibold">Your People&apos;s {formatScore(profile.after_dark_score) ?? "—"}/10 · {profile.after_dark_vote_count}</p> : null}
       </div>
       {variant === "profile" ? (

@@ -1,5 +1,3 @@
-import type { ScanMetrics } from "@/lib/scoring";
-
 export type Gender = "man" | "woman";
 export type ScoreVisibility = "public" | "private";
 export type AdmissionStatus = "pending_scan" | "admitted" | "waitlisted";
@@ -25,11 +23,13 @@ export type Profile = {
   last_scan_at: string | null;
   scan_expires_at: string | null;
   avatar_path: string | null;
+  scan_video_path: string | null;
   extra_photo_paths: string[];
   active_mode: ActiveMode;
   score_visibility: ScoreVisibility;
   peoples_score: number | null;
   peoples_vote_count: number;
+  initial_self_score: number | null;
   after_dark_enabled: boolean;
   after_dark_alias: string | null;
   after_dark_headline: string | null;
@@ -52,6 +52,7 @@ export type DiscoverProfile = {
   height_cm: number | null;
   weight_lbs: number | null;
   avatar_path: string | null;
+  scan_video_path: string | null;
   extra_photo_paths: string[] | null;
   score_visibility: ScoreVisibility | null;
   latest_score: number | null;
@@ -136,17 +137,6 @@ export type TierDrop = {
   created_at: string;
 };
 
-export type FaceScanRow = {
-  id: string;
-  score: number;
-  percentile: number;
-  liveness_passed: boolean;
-  metrics: ScanMetrics | null;
-  snapshot_path: string | null;
-  captured_at: string;
-  expires_at: string;
-};
-
 export type LoungeMessage = {
   id: string;
   sender_id: string;
@@ -219,4 +209,4 @@ export type GlobePin = {
 };
 
 export const PROFILE_COLUMNS =
-  "id, display_name, gender, birth_year, city, region, lat, lng, bio, height_cm, weight_lbs, latest_score, percentile, admission_status, scan_verified, last_scan_at, scan_expires_at, avatar_path, extra_photo_paths, active_mode, score_visibility, peoples_score, peoples_vote_count, after_dark_enabled, after_dark_alias, after_dark_headline, after_dark_photo_path, after_dark_score, after_dark_vote_count, after_dark_linked, created_at, updated_at";
+  "id, display_name, gender, birth_year, city, region, lat, lng, bio, height_cm, weight_lbs, latest_score, percentile, admission_status, scan_verified, last_scan_at, scan_expires_at, avatar_path, scan_video_path, extra_photo_paths, active_mode, score_visibility, peoples_score, peoples_vote_count, initial_self_score, after_dark_enabled, after_dark_alias, after_dark_headline, after_dark_photo_path, after_dark_score, after_dark_vote_count, after_dark_linked, created_at, updated_at";

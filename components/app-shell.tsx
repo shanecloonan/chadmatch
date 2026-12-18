@@ -1,13 +1,13 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { CircleUser, Compass, MessageCircleHeart, Moon, ScanFace } from "lucide-react";
+import { CircleUser, Compass, MessageCircleHeart, Moon, Video } from "lucide-react";
 import { useAuth } from "@/components/auth-provider";
 
 const tabs = [
   { href: "/discover", label: "Discover", icon: Compass },
   { href: "/after-dark", label: "After Dark", icon: Moon },
-  { href: "/scan", label: "Scan", icon: ScanFace },
+  { href: "/scan", label: "Video", icon: Video },
   { href: "/matches", label: "Matches", icon: MessageCircleHeart },
   { href: "/profile", label: "Profile", icon: CircleUser },
 ];

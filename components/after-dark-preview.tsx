@@ -46,7 +46,7 @@ function AfterDarkDrawer({ person, onClose }: { person: DiscoverProfile; onClose
           <h2 className="font-serif text-4xl leading-none">{alias}</h2>
           <p className="text-sm leading-relaxed text-white/80">{person.after_dark_headline || "No vibe line yet."}</p>
           <p className="text-sm font-semibold">{peoplesLine(person.after_dark_score, person.after_dark_vote_count)}</p>
-          <p className="text-xs leading-relaxed text-white/55">A separate casual card. No nudity, and no face-scan score.</p>
+          <p className="text-xs leading-relaxed text-white/55">A separate casual card. No nudity. People&apos;s Rating /10.</p>
           <Button type="button" variant="ghost" className="w-full" onClick={onClose}>Close</Button>
         </div>
       </div>

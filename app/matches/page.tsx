@@ -97,7 +97,7 @@ function MatchesScreen() {
                   {person ? <span className="text-xs text-muted">{personAgeLine(person)}</span> : null}
                 </div>
                 {person ? <div className="mt-2"><BodyStats height={person.height_cm} weight={person.weight_lbs} audit={person} /></div> : null}
-                {person && match.score_delta != null ? <div className="mt-2"><ScorePills scan={person.latest_score} peoples={person.peoples_score} votes={person.peoples_vote_count} visibility={person.score_visibility} /></div> : person?.score_visibility === "private" ? <p className="mt-2 text-xs font-semibold text-muted">Private pool</p> : null}
+                {person ? <div className="mt-2"><ScorePills peoples={person.peoples_score} votes={person.peoples_vote_count} visibility={person.score_visibility} /></div> : null}
               </div>
             </a>
           )) : <Empty title="No matches yet" body="Auto-Match, a mutual like, a tier lock-in, or Random Match will land here." />}
