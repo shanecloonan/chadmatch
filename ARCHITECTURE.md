@@ -1,6 +1,6 @@
-# Chad Match architecture
+# Rating Match architecture
 
-Chad Match is a mobile-first Next.js app. The live video check is always the first card people see. After it, a member can add up to 3 extra photos. Men match with women, and women match with men. Finishing the live video check is enough to enter. There is no percentile gate.
+Rating Match is a mobile-first Next.js app. The live video check is always the first card people see. After it, a member can add up to 3 extra photos. Men match with women, and women match with men. Finishing the live video check is enough to enter. There is no percentile gate.
 
 ## Live video check
 

@@ -2,6 +2,7 @@
 
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { Copy, Resolved } from "@/components/copy";
+import { useSiteCopy } from "@/components/SiteCopyProvider";
 
 export function Button({
   variant = "primary",
@@ -38,9 +39,10 @@ export function Notice({ children, tone = "error" }: { children: ReactNode; tone
 }
 
 export function Loader({ label }: { label?: string }) {
+  const { t } = useSiteCopy();
   return (
     <div className="grid flex-1 place-items-center gap-3 p-8 text-center">
-      <img src="/chadmatch-logo.jpg" alt="" className="h-16 w-16 rounded-full object-cover" />
+      <img src="/chadmatch-logo.jpg" alt={t("meta.logoAlt")} className="h-16 w-16 rounded-full object-cover" />
       <p className="text-sm text-muted">{label ? <Resolved>{label}</Resolved> : <Copy k="nav.loading" />}</p>
     </div>
   );

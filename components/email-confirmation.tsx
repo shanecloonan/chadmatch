@@ -126,9 +126,9 @@ async function settleConfirmation(): Promise<Outcome> {
 }
 
 function confirmationTask() {
-  const holder = window as Window & { __chadmatchEmailConfirm?: ConfirmCache };
-  if (!holder.__chadmatchEmailConfirm) holder.__chadmatchEmailConfirm = { task: settleConfirmation() };
-  return holder.__chadmatchEmailConfirm.task;
+  const holder = window as Window & { __ratingmatchEmailConfirm?: ConfirmCache };
+  if (!holder.__ratingmatchEmailConfirm) holder.__ratingmatchEmailConfirm = { task: settleConfirmation() };
+  return holder.__ratingmatchEmailConfirm.task;
 }
 
 const EXPIRED: Outcome = { status: "expired", hasSession: false, continueHref: SIGN_IN };

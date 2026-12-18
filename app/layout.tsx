@@ -15,7 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const socialTitle = t("meta.socialTitle");
   const socialDescription = t("meta.socialDescription");
   return {
-    metadataBase: new URL("https://chadmatch.com"),
+    metadataBase: new URL("https://ratingmatch.com"),
     title: { default: title, template: t("meta.titleTemplate") },
     description,
     applicationName: title,
@@ -26,7 +26,7 @@ export async function generateMetadata(): Promise<Metadata> {
     openGraph: {
       title: socialTitle,
       description: socialDescription,
-      url: "https://chadmatch.com/",
+      url: "https://ratingmatch.com/",
       siteName: title,
       images: [{ url: "/chadmatch-logo.jpg", alt: t("meta.logoAlt") }],
       type: "website",

@@ -108,7 +108,7 @@ function ScanScreen() {
         <div className="space-y-4 px-4 py-5">
           {error ? <Notice><Shown text={error} /></Notice> : null}
           <section className="space-y-3">
-            <img src="/chadmatch-logo.jpg" alt="" className="h-14 w-14 rounded-full object-cover" />
+            <img src="/chadmatch-logo.jpg" alt={t("meta.logoAlt")} className="h-14 w-14 rounded-full object-cover" />
             <h1 className="font-serif text-5xl leading-none"><Copy k="scan.headline" /></h1>
             <p className="text-sm leading-relaxed text-body">
               <Copy k="scan.lede" />
