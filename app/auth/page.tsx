@@ -20,8 +20,8 @@ export default function AuthPage() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    const next = new URLSearchParams(window.location.search).get("tab");
-    if (next === "signin" || next === "signup") setTab(next);
+    const mode = new URLSearchParams(window.location.search).get("mode");
+    if (mode === "signin" || mode === "signup") setTab(mode);
   }, []);
 
   async function routeNext() {
