@@ -5,6 +5,15 @@ import { InitialRatingField } from "@/components/initial-rating";
 import { prepareInlineVideo } from "@/components/live-video";
 import { Button } from "@/components/ui";
 import {
+  FaceModelError,
+  getFaceDetector,
+  loadFaceDetector,
+  readVideoFrame,
+  resetFaceDetector,
+  sampleClipPresence,
+} from "@/lib/face-detector";
+import { verdictFromSamples, type FaceSample } from "@/lib/face-presence";
+import {
   MAX_VIDEO_BYTES,
   MAX_VIDEO_SECONDS,
   contentTypeFromFile,
@@ -30,6 +39,12 @@ const STEPS = [
 const STEP_MS = 5000;
 const TOTAL_MS = STEP_MS * STEPS.length;
 const HARD_MS = 30000;
+const SAMPLE_MS = 200;
+const TRUSTED_SAMPLES = 16;
+const NO_FACE_MESSAGE = "No face detected — please re-record with your face visible in good lighting.";
+
+type FaceStatus = "checking" | "passed" | "rejected" | "unavailable";
+type DetectorState = "loading" | "ready" | "error";
 
 export type LiveCapture = {
   video: Blob;
@@ -40,7 +55,7 @@ export type LiveCapture = {
 
 type Mode = "ready" | "recording" | "review" | "fallback";
 
-type Review = LiveCapture & { url: string };
+type Review = LiveCapture & { url: string; face: FaceStatus };
 
 export function LiveVideoCheck({
   onCancel,
@@ -71,6 +86,11 @@ export function LiveVideoCheck({
   const timerRef = useRef(0);
   const hardRef = useRef(0);
   const reviewUrlRef = useRef<string | null>(null);
+  const viewRef = useRef<HTMLDivElement>(null);
+  const samplesRef = useRef<FaceSample[]>([]);
+  const lastSampleRef = useRef(0);
+  const detectorStateRef = useRef<DetectorState>("loading");
+  const faceBusyRef = useRef(false);
   const [mode, setMode] = useState<Mode>("ready");
   const [starting, setStarting] = useState(false);
   const [step, setStep] = useState(0);
@@ -78,6 +98,14 @@ export function LiveVideoCheck({
   const [progress, setProgress] = useState(0);
   const [review, setReview] = useState<Review | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [faceLive, setFaceLive] = useState(false);
+  const [detectorState, setDetectorState] = useState<DetectorState>("loading");
+  const [faceBusy, setFaceBusy] = useState(false);
+
+  function setDetector(next: DetectorState) {
+    detectorStateRef.current = next;
+    setDetectorState(next);
+  }
 
   const bindVideo = (node: HTMLVideoElement | null) => {
     videoRef.current = node;
@@ -129,9 +157,11 @@ export function LiveVideoCheck({
       if (reviewUrlRef.current) URL.revokeObjectURL(reviewUrlRef.current);
       const url = URL.createObjectURL(blob);
       reviewUrlRef.current = url;
-      setReview({ url, video: blob, contentType, poster: posterRef.current, durationSec });
+      const face = trustedFaceStatus();
+      setReview({ url, video: blob, contentType, poster: posterRef.current, durationSec, face: face === "pending" ? "checking" : face });
       setProgress(1);
       setMode("review");
+      if (face === "pending") void settleClip(url);
     };
 
     if (recorder && recorder.state === "recording") {
@@ -151,7 +181,20 @@ export function LiveVideoCheck({
   useEffect(() => {
     aliveRef.current = true;
     if (typeof MediaRecorder === "undefined" || !navigator.mediaDevices?.getUserMedia) setMode("fallback");
+    let cancel = false;
+    if (getFaceDetector()) setDetector("ready");
+    else {
+      setDetector("loading");
+      void loadFaceDetector()
+        .then(() => {
+          if (!cancel) setDetector("ready");
+        })
+        .catch(() => {
+          if (!cancel) setDetector("error");
+        });
+    }
     return () => {
+      cancel = true;
       aliveRef.current = false;
       window.clearInterval(timerRef.current);
       window.clearTimeout(hardRef.current);
@@ -180,7 +223,18 @@ export function LiveVideoCheck({
       return;
     }
     if (startingRef.current) return;
+    // Request the camera synchronously inside the tap. Face detection loads beside this and must not delay it.
     const first = navigator.mediaDevices.getUserMedia(IDEAL_CAMERA);
+    if (!getFaceDetector() && detectorStateRef.current !== "loading") {
+      setDetector("loading");
+      void loadFaceDetector()
+        .then(() => {
+          if (aliveRef.current) setDetector("ready");
+        })
+        .catch(() => {
+          if (aliveRef.current) setDetector("error");
+        });
+    }
     startingRef.current = true;
     setError(null);
     setStarting(true);
@@ -238,6 +292,9 @@ export function LiveVideoCheck({
     chunksRef.current = [];
     posterRef.current = null;
     posterStarted.current = false;
+    samplesRef.current = [];
+    lastSampleRef.current = -1000;
+    setFaceLive(false);
     recorder.ondataavailable = (event) => {
       if (event.data && event.data.size > 0) chunksRef.current.push(event.data);
     };
@@ -264,6 +321,10 @@ export function LiveVideoCheck({
       setStep(clock.step);
       setRemaining(clock.remainingMs);
       setProgress(clock.progress);
+      if (clock.elapsed - lastSampleRef.current >= SAMPLE_MS) {
+        lastSampleRef.current = clock.elapsed;
+        sampleFace(clock.step);
+      }
       if (!posterStarted.current && clock.elapsed >= 1800 && clock.step === 0 && video.videoWidth) {
         posterStarted.current = true;
         void capturePoster(video)
@@ -335,26 +396,105 @@ export function LiveVideoCheck({
       if (reviewUrlRef.current) URL.revokeObjectURL(reviewUrlRef.current);
       const url = URL.createObjectURL(file);
       reviewUrlRef.current = url;
+      samplesRef.current = [];
       setReview({
         url,
         video: file,
         contentType,
         poster: sampled.poster,
         durationSec: sampled.durationSec,
+        face: "checking",
       });
       setMode("review");
+      void settleClip(url);
     } finally {
       setStarting(false);
+    }
+  }
+
+  function sampleFace(stepIndex: number) {
+    const video = videoRef.current;
+    if (!video || video.readyState < 2 || !video.videoWidth) return;
+    const rect = viewRef.current?.getBoundingClientRect();
+    const read = readVideoFrame(video, rect?.width ?? 0, rect?.height ?? 0);
+    if (read === "skip") return;
+    const present = read === "present";
+    samplesRef.current.push({ step: stepIndex, present });
+    setFaceLive((current) => (current === present ? current : present));
+  }
+
+  function trustedFaceStatus(): FaceStatus | "pending" {
+    const samples = samplesRef.current;
+    const sawOpening = samples.some((sample) => sample.step === 0);
+    if (samples.length >= TRUSTED_SAMPLES && sawOpening) {
+      return verdictFromSamples(samples).accepted ? "passed" : "rejected";
+    }
+    if (detectorStateRef.current === "error" && samples.length === 0) return "unavailable";
+    return "pending";
+  }
+
+  async function settleClip(url: string) {
+    try {
+      const samples = await sampleClipPresence(url, () => aliveRef.current && reviewUrlRef.current === url);
+      if (!aliveRef.current || reviewUrlRef.current !== url) return;
+      setDetector("ready");
+      applyFace(url, verdictFromSamples(samples).accepted ? "passed" : "rejected");
+    } catch (cause) {
+      if (!aliveRef.current || reviewUrlRef.current !== url) return;
+      const live = samplesRef.current;
+      if (live.length >= TRUSTED_SAMPLES && live.some((sample) => sample.step === 0)) {
+        applyFace(url, verdictFromSamples(live).accepted ? "passed" : "rejected");
+        return;
+      }
+      if (cause instanceof FaceModelError && live.length === 0) {
+        setDetector("error");
+        applyFace(url, "unavailable");
+        return;
+      }
+      applyFace(url, "rejected");
+    }
+  }
+
+  function applyFace(url: string, face: FaceStatus) {
+    setReview((current) => (current && current.url === url ? { ...current, face } : current));
+  }
+
+  async function retryFaceCheck() {
+    if (faceBusyRef.current) return;
+    faceBusyRef.current = true;
+    setFaceBusy(true);
+    resetFaceDetector();
+    setDetector("loading");
+    const url = reviewUrlRef.current;
+    if (url) applyFace(url, "checking");
+    try {
+      await loadFaceDetector();
+      if (!aliveRef.current) return;
+      setDetector("ready");
+      if (url && reviewUrlRef.current === url) {
+        const samples = await sampleClipPresence(url, () => aliveRef.current && reviewUrlRef.current === url);
+        if (aliveRef.current && reviewUrlRef.current === url) {
+          applyFace(url, verdictFromSamples(samples).accepted ? "passed" : "rejected");
+        }
+      }
+    } catch {
+      if (!aliveRef.current) return;
+      setDetector("error");
+      if (url && reviewUrlRef.current === url) applyFace(url, "unavailable");
+    } finally {
+      faceBusyRef.current = false;
+      if (aliveRef.current) setFaceBusy(false);
     }
   }
 
   const message = error ?? notice;
   const secondsLeft = Math.max(1, Math.ceil(remaining / 1000));
   const showCamera = mode !== "review";
+  const canSubmit = review?.face === "passed" && !faceBusy;
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <div className="relative z-0 min-h-[240px] flex-1 overflow-hidden bg-ink">
+    <div className={`flex h-full min-h-0 flex-col ${mode === "review" ? "overflow-y-auto" : "overflow-hidden"}`}>
+      <div ref={viewRef} className="relative z-0 min-h-[240px] flex-1 overflow-hidden bg-ink">
         <div className="absolute inset-0" style={{ transform: "scaleX(-1)" }}>
           <video ref={bindVideo} playsInline muted autoPlay controls={false} disablePictureInPicture className="pointer-events-none absolute inset-0 h-full w-full object-cover" />
         </div>
@@ -372,6 +512,17 @@ export function LiveVideoCheck({
           ))}
         </div>
         {mode === "recording" ? (
+          <div className="pointer-events-none absolute inset-x-0 top-12 z-[4] flex justify-center px-4">
+            <span
+              role="status"
+              aria-live="polite"
+              className={`rounded-full px-3 py-1.5 text-xs font-semibold shadow-md ring-1 ring-white/40 ${faceLive ? "bg-emerald-500 text-white" : "bg-amber-400 text-rose-950"}`}
+            >
+              {faceLive ? "Face detected" : "Center your face in the oval"}
+            </span>
+          </div>
+        ) : null}
+        {mode === "recording" ? (
           <div className="pointer-events-none absolute inset-x-4 bottom-4 z-[3]">
             <div className="h-1.5 overflow-hidden rounded-full bg-white/30">
               <div className="h-full rounded-full bg-pink" style={{ width: `${Math.min(100, Math.round(progress * 100))}%` }} />
@@ -379,7 +530,10 @@ export function LiveVideoCheck({
           </div>
         ) : null}
       </div>
-      <div className="relative z-20 shrink-0 space-y-3 bg-white px-4 py-4">
+      <div
+        className={`relative z-20 shrink-0 space-y-3 bg-white px-4 pt-4 ${mode === "review" ? "pb-28" : "pb-4"}`}
+        style={mode === "review" ? { paddingBottom: "calc(7rem + env(safe-area-inset-bottom))" } : undefined}
+      >
         {mode === "recording" ? (
           <>
             <p className="text-xs font-bold uppercase tracking-[0.16em] text-muted">Step {step + 1} of 4</p>
@@ -405,11 +559,23 @@ export function LiveVideoCheck({
           <>
             <p className="text-xs font-bold uppercase tracking-[0.16em] text-muted">20 seconds · 4 steps</p>
             <h2 className="font-serif text-4xl leading-none">Live video check</h2>
-            <p className="text-sm leading-relaxed text-body">Look straight, turn left, turn right, then smile and nod. The clip stops itself. Nothing is uploaded until you submit.</p>
+            <p className="text-sm leading-relaxed text-body">Look straight, turn left, turn right, then smile and nod, with your face in the oval. The clip stops itself. Nothing is uploaded until you submit.</p>
           </>
         )}
         {showInitial && mode !== "recording" && onInitialScore ? (
           <InitialRatingField value={initialScore} onChange={onInitialScore} disabled={busy} />
+        ) : null}
+        {mode === "review" && review?.face === "rejected" ? (
+          <p id="face-check-note" className="text-sm font-medium text-rose-700" role="status">{NO_FACE_MESSAGE}</p>
+        ) : null}
+        {mode === "review" && review?.face === "unavailable" ? (
+          <p id="face-check-note" className="text-sm font-medium text-rose-700" role="status">The face check couldn&apos;t load, so this video can&apos;t be submitted yet.</p>
+        ) : null}
+        {mode === "review" && review?.face === "checking" ? (
+          <p className="text-sm text-body" role="status">Checking that your face is in the video…</p>
+        ) : null}
+        {detectorState === "error" && mode !== "review" ? (
+          <p className="text-sm text-rose-700" role="status">The face check couldn&apos;t load. Retry it — a clip without a visible face can&apos;t be submitted.</p>
         ) : null}
         {message ? <p className="text-sm text-rose-700" role="status">{message}</p> : null}
         {mode === "fallback" && !review ? (
@@ -418,14 +584,33 @@ export function LiveVideoCheck({
             <input type="file" accept="video/mp4,video/webm,video/quicktime,video/*" capture="user" className="block w-full text-sm font-normal" onChange={(event) => void onFile(event)} />
           </label>
         ) : null}
+        {detectorState === "error" && mode !== "review" ? (
+          <Button type="button" variant="soft" className="w-full" disabled={faceBusy} onClick={() => void retryFaceCheck()}>
+            {faceBusy ? "Retrying face check…" : "Retry face check"}
+          </Button>
+        ) : null}
         {mode === "review" ? (
           <div className="space-y-2">
-            <Button type="button" className="w-full" disabled={busy || !review} onClick={() => review && onSubmit(review)}>
-              {busy ? "Uploading…" : "Submit live video"}
+            {review?.face === "unavailable" ? (
+              <Button type="button" className="w-full" disabled={faceBusy || busy} onClick={() => void retryFaceCheck()}>
+                {faceBusy ? "Retrying face check…" : "Retry face check"}
+              </Button>
+            ) : null}
+            <Button
+              type="button"
+              className="w-full"
+              variant={canSubmit ? "primary" : "ghost"}
+              disabled={busy || !canSubmit}
+              aria-describedby={review?.face === "rejected" || review?.face === "unavailable" ? "face-check-note" : undefined}
+              onClick={() => {
+                if (review && review.face === "passed") onSubmit(review);
+              }}
+            >
+              {busy ? "Uploading…" : review?.face === "checking" ? "Checking face…" : "Submit live video"}
             </Button>
             <div className="grid grid-cols-2 gap-2">
               <Button type="button" variant="ghost" onClick={back} disabled={busy}>Back</Button>
-              <Button type="button" variant="ghost" onClick={rerecord} disabled={busy || starting}>
+              <Button type="button" variant={review?.face === "rejected" ? "primary" : "ghost"} onClick={rerecord} disabled={busy || starting}>
                 {typeof MediaRecorder === "undefined" ? "Choose again" : "Re-record"}
               </Button>
             </div>

@@ -6,6 +6,7 @@ import { AppShell } from "@/components/app-shell";
 import { InitialRatingField, roundScore } from "@/components/initial-rating";
 import { LiveVideoCheck, type LiveCapture } from "@/components/live-video-check";
 import { Button, Notice } from "@/components/ui";
+import { preloadFaceDetector } from "@/lib/face-detector";
 import { createBrowserSupabase } from "@/lib/supabase";
 import { errorText, formatDuration, formatScore } from "@/lib/format";
 import { extensionFor } from "@/lib/live-video";
@@ -22,6 +23,10 @@ function ScanScreen() {
   useEffect(() => {
     if (profile?.initial_self_score != null) setInitial(profile.initial_self_score);
   }, [profile?.initial_self_score]);
+
+  useEffect(() => {
+    preloadFaceDetector();
+  }, []);
 
   async function finish(capture: LiveCapture) {
     if (!userId || busy) return;

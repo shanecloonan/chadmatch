@@ -51,7 +51,7 @@ export default function HomePage() {
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.16em] text-muted">A point on the curve</p>
               <p className="font-serif text-7xl leading-none">7.4<span className="ml-2 font-sans text-lg text-muted">/10 example</span></p>
-              <BellCurve score={7.4} caption="People's Ratings follow a normal curve. Yours is a point on it — not a cutoff." />
+              <BellCurve score={7.4} caption="People's Ratings follow a normal curve." />
               <ul className="claims">
                 <li>Set your starting rating out of 10 when you create your profile (counts as 1 normal vote).</li>
                 <li>Real community votes out of 10 continuously refine your score over time.</li>
