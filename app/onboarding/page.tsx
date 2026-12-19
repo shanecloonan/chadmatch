@@ -6,6 +6,7 @@ import { hardNavigate } from "@/lib/navigate";
 import { Frame } from "@/components/app-shell";
 import { LocationButton, StatureFields } from "@/components/profile-fields";
 import { InitialRatingField, roundScore } from "@/components/initial-rating";
+import { Logo } from "@/components/logo";
 import { Button, Field, Notice } from "@/components/ui";
 import { Copy, Shown, useCopyText } from "@/components/copy";
 import { createBrowserSupabase } from "@/lib/supabase";
@@ -107,7 +108,7 @@ function OnboardingForm() {
   return (
     <Frame>
       <form onSubmit={(event) => void save(event)} className="space-y-4 px-5 py-6">
-        <img src="/x10-logo.jpg" alt={t("meta.logoAlt")} className="h-12 w-12 rounded-full object-cover" />
+        <Logo alt={t("meta.logoAlt")} className="h-12 w-12 rounded-full object-cover" />
         <h1 className="font-serif text-5xl leading-none"><Copy k="onboarding.title" /></h1>
         <p className="text-sm leading-relaxed text-body"><Copy k="onboarding.lede" /></p>
         <Field label={t("onboarding.displayName")}><input value={name} onChange={(event) => setName(event.target.value)} maxLength={40} /></Field>

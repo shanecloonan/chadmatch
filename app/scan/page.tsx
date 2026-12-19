@@ -6,6 +6,7 @@ import { AppShell } from "@/components/app-shell";
 import { InitialRatingField, roundScore } from "@/components/initial-rating";
 import { LiveVideoCheck, type LiveCapture } from "@/components/live-video-check";
 import { LiveVideoLockCard, LiveVideoLockNotice } from "@/components/live-video-lock";
+import { Logo } from "@/components/logo";
 import { Button, Notice } from "@/components/ui";
 import { Copy, Shown, useCopyText } from "@/components/copy";
 import { preloadFaceDetector } from "@/lib/face-detector";
@@ -163,7 +164,7 @@ function ScanScreen() {
             />
           ) : (
             <section className="space-y-3">
-              <img src="/x10-logo.jpg" alt={t("meta.logoAlt")} className="h-14 w-14 rounded-full object-cover" />
+              <Logo alt={t("meta.logoAlt")} className="h-14 w-14 rounded-full object-cover" />
               <h1 className="font-serif text-5xl leading-none"><Copy k="scan.headline" /></h1>
               <p className="text-sm leading-relaxed text-body">
                 <Copy k="scan.lede" />

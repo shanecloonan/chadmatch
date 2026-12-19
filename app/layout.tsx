@@ -20,7 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
     description,
     applicationName: title,
     icons: {
-      icon: [{ url: "/x10-logo.jpg", type: "image/jpeg" }],
+      icon: [{ url: "/x10-logo.svg", type: "image/svg+xml" }],
       apple: [{ url: "/x10-logo.jpg" }],
     },
     openGraph: {

@@ -2,6 +2,7 @@ import { HomeExampleScore } from "@/components/bell-curve";
 import { Copy } from "@/components/copy";
 import { EnterApp } from "@/components/enter-app";
 import { HomeNav } from "@/components/home-nav";
+import { Logo } from "@/components/logo";
 import { SiteMap } from "@/components/site-map";
 import { getServerSiteCopy } from "@/lib/site-copy-server";
 import type { SiteCopyKey } from "@/lib/site-copy";
@@ -51,13 +52,37 @@ export default async function HomePage() {
       <HomeNav />
       <header className="hero">
         <h1>
-          <img className="logo" src="/x10-logo.jpg" alt={t("meta.logoAlt")} width={1408} height={1408} />
+          <Logo className="logo" alt={t("meta.logoAlt")} width={1408} height={1408} />
         </h1>
         <p className="tagline"><Copy k="home.hero.tagline" /></p>
         <EnterApp />
-        <div className="stage">
-          <p className="stage-label" id="hero-modes"><i aria-hidden="true" /> <Copy k="home.hero.modes.kicker" /></p>
-          <ul className="mode-rail" aria-labelledby="hero-modes">
+      </header>
+
+      <section className="statement-band" aria-labelledby="hero-point-1">
+        <div className="wrap">
+          <ol className="statement-lead">
+            {HERO_POINTS.filter((point) => point.lead).map((point, index) => (
+              <li key={point.title}>
+                <strong id={index === 0 ? "hero-point-1" : undefined}><Copy k={point.title} /></strong>
+                <span><Copy k={point.line} /></span>
+              </li>
+            ))}
+          </ol>
+          <ul className="statement-rows">
+            {HERO_POINTS.filter((point) => !point.lead).map((point) => (
+              <li key={point.title}>
+                <strong><Copy k={point.title} /></strong>
+                <span><Copy k={point.line} /></span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <section className="mode-showcase" aria-labelledby="hero-modes">
+        <div className="wrap mode-showcase-inner">
+          <p className="mode-showcase-kicker" id="hero-modes"><Copy k="home.hero.modes.kicker" /></p>
+          <ol className="mode-list">
             {HERO_MODES.map((mode) => (
               <li key={mode.title}>
                 <span className="num"><Copy k={mode.num} /></span>
@@ -65,20 +90,9 @@ export default async function HomePage() {
                 <span><Copy k={mode.line} /></span>
               </li>
             ))}
-          </ul>
-          <div className="bento-wrap">
-            <p className="stage-label" id="hero-points"><i aria-hidden="true" /> <Copy k="home.hero.points.kicker" /></p>
-            <ul className="bento" aria-labelledby="hero-points">
-              {HERO_POINTS.map((point) => (
-                <li key={point.title} className={point.lead ? "lead" : undefined}>
-                  <strong><Copy k={point.title} /></strong>
-                  <span><Copy k={point.line} /></span>
-                </li>
-              ))}
-            </ul>
-          </div>
+          </ol>
         </div>
-      </header>
+      </section>
 
       <section className="band band-blush" aria-labelledby="scan-title">
         <div className="wrap">
@@ -116,6 +130,7 @@ export default async function HomePage() {
           <p className="kicker"><i /> <Copy k="home.pools.kicker" /></p>
           <h2 id="pool-title"><Copy k="home.pools.title" /></h2>
           <p className="lede"><Copy k="home.pools.lede" /></p>
+          <p className="lede"><Copy k="home.pools.feedNote" /></p>
           <div className="pools pools-3">
             <article className="pool">
               <h3><Copy k="home.pools.public.title" /></h3>
@@ -176,6 +191,7 @@ export default async function HomePage() {
           <p className="kicker"><i /> <Copy k="home.feed.kicker" /></p>
           <h2 id="feed-title"><Copy k="home.feed.title" /></h2>
           <p className="lede"><Copy k="home.feed.lede" /></p>
+          <p className="lede"><Copy k="home.feed.distinct" /></p>
           <div className="cta-row cta-start">
             <a className="btn btn-primary cta" href="/rate"><Copy k="home.feed.cta" /></a>
           </div>

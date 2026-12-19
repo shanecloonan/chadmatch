@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Frame } from "@/components/app-shell";
+import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui";
 import { Copy } from "@/components/copy";
 import { useSiteCopy } from "@/components/SiteCopyProvider";
@@ -172,7 +173,7 @@ export function ConfirmationScreen({ outcome }: { outcome: Outcome | null }) {
   return (
     <Frame>
       <div className="flex min-h-full flex-col px-6 py-10">
-        <img src="/x10-logo.jpg" alt={t("meta.logoAlt")} className="mx-auto h-auto w-40" />
+        <Logo alt={t("meta.logoAlt")} className="mx-auto h-auto w-40" />
         <div className="mt-6 rounded-[28px] bg-blush px-5 py-7 text-center" aria-live="polite">
           {status === "checking" ? (
             <>

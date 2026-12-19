@@ -10,6 +10,7 @@ import { hardNavigate } from "@/lib/navigate";
 import { clampRating } from "@/lib/watch-gate";
 import type { DiscoverProfile, DiscoverTab, MatchRow } from "@/lib/types";
 import { AfterDarkPill } from "@/components/after-dark-preview";
+import { Logo } from "@/components/logo";
 import { PhotoStack } from "@/components/photo-stack";
 import { PublicFeedBadge } from "@/components/public-feed-badge";
 import { BodyStats, ScoreRow, VerifiedBadge } from "@/components/scores";
@@ -362,7 +363,7 @@ export function DiscoverBoard() {
       {match ? (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-6" role="dialog" aria-label={t("popup.match.aria")}>
           <div className="w-full max-w-sm rounded-[28px] bg-white p-6 text-center">
-            <img src="/x10-logo.jpg" alt={t("meta.logoAlt")} className="mx-auto h-16 w-16 rounded-full object-cover" />
+            <Logo alt={t("meta.logoAlt")} className="mx-auto h-16 w-16 rounded-full object-cover" />
             <h2 className="mt-4 font-serif text-5xl"><Copy k="popup.match.title" /></h2>
             <p className="mt-2 text-sm text-body"><Copy k="popup.match.body" vars={{ name: match.name }} /></p>
             <div className="mt-5 space-y-2">

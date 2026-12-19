@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { CircleUser, Compass, Globe, MessageCircleHeart, Moon, Video } from "lucide-react";
 import { useAuth } from "@/components/auth-provider";
 import { Copy, Resolved } from "@/components/copy";
+import { Logo } from "@/components/logo";
 import { useSiteCopy } from "@/components/SiteCopyProvider";
 import type { SiteCopyKey } from "@/lib/site-copy";
 
@@ -23,7 +24,7 @@ export function AppShell({ children, title, header }: { children: React.ReactNod
     <div className="app-bg">
       <div className="app-frame">
         <header className="flex shrink-0 items-center gap-3 border-b border-black/5 px-4 pb-3 pt-[max(12px,env(safe-area-inset-top))]">
-          <img src="/x10-logo.jpg" alt={t("meta.logoAlt")} className="h-9 w-9 rounded-full object-cover" />
+          <Logo alt={t("meta.logoAlt")} className="h-9 w-9 rounded-full object-cover" />
           <div className="min-w-0 flex-1">
             <p className="font-serif text-[22px] leading-none"><Copy k="nav.brand" /></p>
             {title ? <p className="mt-1 truncate text-xs text-muted"><Resolved>{title}</Resolved></p> : null}
