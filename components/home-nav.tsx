@@ -40,33 +40,35 @@ export function HomeNav() {
   }, [open]);
 
   return (
-    <nav ref={rootRef} className="home-nav wrap" aria-label={t("nav.aria")}>
-      <a href="/" className="home-nav-brand">
-        <img src="/x10-logo.jpg" alt={t("meta.logoAlt")} width={36} height={36} />
-        <Copy k="nav.brand" />
-      </a>
-      <div className="home-nav-menu">
-        <button
-          ref={buttonRef}
-          type="button"
-          className="home-nav-toggle"
-          aria-expanded={open}
-          aria-controls={panelId}
-          aria-label={open ? t("home.nav.close") : t("home.nav.menu")}
-          onClick={() => setOpen((value) => !value)}
-        >
-          <span className="home-nav-bars" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-          </span>
-        </button>
-        <div id={panelId} className="home-nav-panel" hidden={!open}>
-          {LINKS.map((link) => (
-            <a key={link.href} href={link.href} onClick={() => setOpen(false)}>
-              <Copy k={link.label} />
-            </a>
-          ))}
+    <nav ref={rootRef} className="home-nav" aria-label={t("nav.aria")}>
+      <div className="wrap home-nav-inner">
+        <a href="/" className="home-nav-brand">
+          <img src="/x10-logo.jpg" alt={t("meta.logoAlt")} width={36} height={36} />
+          <Copy k="nav.brand" />
+        </a>
+        <div className="home-nav-menu">
+          <button
+            ref={buttonRef}
+            type="button"
+            className="home-nav-toggle"
+            aria-expanded={open}
+            aria-controls={panelId}
+            aria-label={open ? t("home.nav.close") : t("home.nav.menu")}
+            onClick={() => setOpen((value) => !value)}
+          >
+            <span className="home-nav-bars" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </span>
+          </button>
+          <div id={panelId} className="home-nav-panel" hidden={!open}>
+            {LINKS.map((link) => (
+              <a key={link.href} href={link.href} onClick={() => setOpen(false)}>
+                <Copy k={link.label} />
+              </a>
+            ))}
+          </div>
         </div>
       </div>
     </nav>
