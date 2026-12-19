@@ -180,7 +180,7 @@ video::-webkit-media-controls-play-button {
 }
 .landing .mode-rail {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 8px;
 }
 .landing .mode-rail li {
@@ -267,7 +267,7 @@ video::-webkit-media-controls-play-button {
 .after-dark-panel .field span { color: rgba(255, 255, 255, 0.82); }
 .after-dark-panel .field input { color: var(--color-ink); background: white; }
 @media (max-width: 1080px) {
-  .landing .mode-rail { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .landing .mode-rail { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .landing .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 860px) {

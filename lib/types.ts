@@ -1,7 +1,7 @@
 export type Gender = "man" | "woman";
 export type ScoreVisibility = "public" | "private";
 export type AdmissionStatus = "pending_scan" | "admitted" | "waitlisted";
-export type ActiveMode = "auto" | "swipe" | "drops";
+export type ActiveMode = "auto" | "swipe";
 export type MatchMode = ActiveMode | "globe";
 export type DiscoverTab = ActiveMode | "rate";
 
@@ -131,17 +131,6 @@ export type ReactionRow = {
   message_id: string;
   user_id: string;
   emoji: string;
-  created_at: string;
-};
-
-export type TierDrop = {
-  id: string;
-  drop_week: string;
-  user_id: string;
-  candidate_id: string;
-  rank_order: number;
-  user_locked_in: boolean;
-  expires_at: string;
   created_at: string;
 };
 

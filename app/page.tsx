@@ -20,7 +20,6 @@ const HERO_MODES: { num: SiteCopyKey; title: SiteCopyKey; line: SiteCopyKey }[] 
   { num: "home.hero.mode.4.num", title: "home.hero.mode.4.title", line: "home.hero.mode.4.line" },
   { num: "home.hero.mode.5.num", title: "home.hero.mode.5.title", line: "home.hero.mode.5.line" },
   { num: "home.hero.mode.6.num", title: "home.hero.mode.6.title", line: "home.hero.mode.6.line" },
-  { num: "home.hero.mode.7.num", title: "home.hero.mode.7.title", line: "home.hero.mode.7.line" },
 ];
 
 const HERO_POINTS: { title: SiteCopyKey; line: SiteCopyKey; lead?: boolean }[] = [
@@ -39,7 +38,6 @@ const MATCH_MODES: { kicker: SiteCopyKey; title: SiteCopyKey; body: SiteCopyKey 
   { kicker: "home.mode.2.kicker", title: "home.mode.2.title", body: "home.mode.2.body" },
   { kicker: "home.mode.3.kicker", title: "home.mode.3.title", body: "home.mode.3.body" },
   { kicker: "home.mode.4.kicker", title: "home.mode.4.title", body: "home.mode.4.body" },
-  { kicker: "home.mode.5.kicker", title: "home.mode.5.title", body: "home.mode.5.body" },
 ];
 
 export default async function HomePage() {

@@ -7,7 +7,7 @@ import { useAuth } from "@/components/auth-provider";
 import { BAND_COPY, distanceBand, formatScore, groupByDistance, milesToKm, personAgeLine } from "@/lib/format";
 import { normalizeDiscover } from "@/lib/profile";
 import { hardNavigate } from "@/lib/navigate";
-import type { DiscoverProfile, DiscoverTab, MatchRow, TierDrop } from "@/lib/types";
+import type { DiscoverProfile, DiscoverTab, MatchRow } from "@/lib/types";
 import { AfterDarkPill } from "@/components/after-dark-preview";
 import { PhotoStack } from "@/components/photo-stack";
 import { BodyStats, ScoreRow, VerifiedBadge } from "@/components/scores";
@@ -15,10 +15,9 @@ import { RateControl } from "@/components/rate-control";
 import { Button, Empty, Notice } from "@/components/ui";
 import { Copy, Resolved, Shown, useCopyText } from "@/components/copy";
 
-const TABS: { id: DiscoverTab; label: "discover.tab.auto" | "discover.tab.swipe" | "discover.tab.drops" | "discover.tab.rate" }[] = [
+const TABS: { id: DiscoverTab; label: "discover.tab.auto" | "discover.tab.swipe" | "discover.tab.rate" }[] = [
   { id: "auto", label: "discover.tab.auto" },
   { id: "swipe", label: "discover.tab.swipe" },
-  { id: "drops", label: "discover.tab.drops" },
   { id: "rate", label: "discover.tab.rate" },
 ];
 
@@ -32,10 +31,9 @@ const RADII = [
 export function DiscoverBoard() {
   const { profile, userId, refresh } = useAuth();
   const { t, report } = useCopyText();
-  const [tab, setTab] = useState<DiscoverTab>(profile?.active_mode ?? "auto");
+  const [tab, setTab] = useState<DiscoverTab>(profile?.active_mode === "swipe" ? "swipe" : "auto");
   const [radius, setRadius] = useState<number | null>(50);
   const [people, setPeople] = useState<DiscoverProfile[]>([]);
-  const [drops, setDrops] = useState<TierDrop[]>([]);
   const [band, setBand] = useState<1 | 2>(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -44,12 +42,6 @@ export function DiscoverBoard() {
   const [deckIndex, setDeckIndex] = useState(0);
   const [drag, setDrag] = useState(0);
   const [match, setMatch] = useState<{ id: string; name: string } | null>(null);
-  const [now, setNow] = useState(() => Date.now());
-
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 30000);
-    return () => window.clearInterval(timer);
-  }, []);
 
   const load = useCallback(async () => {
     if (!userId) return;
@@ -57,24 +49,14 @@ export function DiscoverBoard() {
     setError(null);
     try {
       const supabase = createBrowserSupabase();
-      if (tab === "drops") {
-        const [{ data: dropRows, error: dropError }, { data: related, error: relatedError }] = await Promise.all([
-          supabase.from("cm_tier_drops").select("id, drop_week, user_id, candidate_id, rank_order, user_locked_in, expires_at, created_at").order("rank_order"),
-          supabase.rpc("cm_get_related_profiles"),
-        ]);
-        if (dropError || relatedError) setError(report(dropError || relatedError));
-        setDrops((dropRows ?? []) as TierDrop[]);
-        setPeople(((related ?? []) as DiscoverProfile[]).map(normalizeDiscover));
-      } else {
-        const { data, error: rpcError } = await supabase.rpc("cm_get_discover_profiles", {
-          p_mode: tab,
-          p_limit: 40,
-          p_max_miles: radius,
-        });
-        if (rpcError) setError(report(rpcError));
-        setPeople(((data ?? []) as DiscoverProfile[]).map(normalizeDiscover));
-        setDeckIndex(0);
-      }
+      const { data, error: rpcError } = await supabase.rpc("cm_get_discover_profiles", {
+        p_mode: tab,
+        p_limit: 40,
+        p_max_miles: radius,
+      });
+      if (rpcError) setError(report(rpcError));
+      setPeople(((data ?? []) as DiscoverProfile[]).map(normalizeDiscover));
+      setDeckIndex(0);
     } catch (cause) {
       setError(report(cause));
     } finally {
@@ -188,35 +170,9 @@ export function DiscoverBoard() {
     }
   }
 
-  async function lockIn(drop: TierDrop, name: string) {
-    setBusy(true);
-    setError(null);
-    try {
-      const supabase = createBrowserSupabase();
-      const { error: lockError } = await supabase.from("cm_tier_drops").update({ user_locked_in: true }).eq("id", drop.id);
-      if (lockError) {
-        setError(report(lockError));
-        return;
-      }
-      const { data, error: matchError } = await supabase.from("cm_matches").select("id, user_a, user_b, mode, score_delta, status, created_at").eq("status", "active").eq("mode", "drops");
-      if (matchError) setError(report(matchError));
-      else {
-        const row = ((data ?? []) as MatchRow[]).find((item) => item.user_a === drop.candidate_id || item.user_b === drop.candidate_id);
-        if (!(await openMatch(row ?? null, name))) setNote(t("discover.drops.note"));
-      }
-      await load();
-    } catch (cause) {
-      setError(report(cause));
-    } finally {
-      setBusy(false);
-    }
-  }
-
   const mine = profile?.peoples_score ?? null;
   const card = people[deckIndex];
   const groups = groupByDistance(people);
-  const relatedById = new Map(people.map((person) => [person.id, person]));
-  const thursday = nextDrop(now);
 
   return (
     <div className="space-y-4 px-4 py-4">
@@ -226,13 +182,11 @@ export function DiscoverBoard() {
           <button key={item.id} type="button" onClick={() => void chooseTab(item.id)} className={`shrink-0 rounded-full px-3 py-2 text-sm font-semibold ${tab === item.id ? "bg-ink text-white" : "bg-blush text-ink"}`}><Copy k={item.label} /></button>
         ))}
       </div>
-      {tab !== "drops" ? (
-        <div className="flex gap-2">
-          {RADII.map((item) => (
-            <button key={item.label} type="button" onClick={() => setRadius(item.id)} className={`rounded-full px-3 py-1.5 text-xs font-bold ${radius === item.id ? "bg-pink text-white" : "bg-white ring-1 ring-black/10"}`}><Copy k={item.label} /></button>
-          ))}
-        </div>
-      ) : null}
+      <div className="flex gap-2">
+        {RADII.map((item) => (
+          <button key={item.label} type="button" onClick={() => setRadius(item.id)} className={`rounded-full px-3 py-1.5 text-xs font-bold ${radius === item.id ? "bg-pink text-white" : "bg-white ring-1 ring-black/10"}`}><Copy k={item.label} /></button>
+        ))}
+      </div>
       {error ? <Notice><Shown text={error} /></Notice> : null}
       {note ? <Notice tone="ok"><Resolved>{note}</Resolved></Notice> : null}
 
@@ -317,35 +271,6 @@ export function DiscoverBoard() {
         )) : <Empty title={t("discover.emptyPeople.title")} body={t("discover.emptyPeople.body")} />
       ) : null}
 
-      {tab === "drops" ? (
-        <section className="space-y-3">
-          <div className="rounded-3xl bg-blush p-4">
-            <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted">{thursday.open ? <Copy k="discover.drops.open" /> : <Copy k="discover.drops.next" />}</p>
-            <h2 className="mt-1 font-serif text-4xl">{thursday.open ? <Copy k="discover.drops.hours" vars={{ hours: thursday.hours }} /> : thursday.days === 0 ? <Copy k="discover.drops.tonight" /> : <Copy k="discover.drops.thursday" vars={{ days: thursday.days }} />}</h2>
-            <p className="mt-2 text-sm leading-relaxed text-body"><Copy k="discover.drops.body" /></p>
-          </div>
-          {drops.filter((drop) => new Date(drop.expires_at).getTime() > now).length ? drops.filter((drop) => new Date(drop.expires_at).getTime() > now).map((drop) => {
-            const person = relatedById.get(drop.candidate_id);
-            return (
-              <article key={drop.id} className="space-y-3 rounded-3xl bg-white p-3 ring-1 ring-black/5">
-                <PhotoStack avatarPath={person?.avatar_path} videoPath={person?.scan_video_path} extraPaths={person?.extra_photo_paths} alt={person?.display_name || t("discover.alt.member")} className="aspect-[3/4] w-full rounded-2xl" />
-                <div className="space-y-1">
-                    <div className="flex items-start justify-between gap-2">
-                      <p className="text-xs font-bold text-muted">#{drop.rank_order}</p>
-                      {person ? <AfterDarkPill person={person} /> : null}
-                    </div>
-                    <h3 className="font-serif text-2xl">{person?.display_name || <Copy k="nav.member" />}</h3>
-                    {person ? <p className="text-sm text-muted"><Resolved>{personAgeLine(person, t)}</Resolved></p> : null}
-                    {person ? <BodyStats height={person.height_cm} weight={person.weight_lbs} audit={person} /> : null}
-                    {person ? <ScoreRow peoples={person.peoples_score} votes={person.peoples_vote_count} visibility={person.score_visibility} yes={person.yes_count} no={person.no_count} /> : null}
-                </div>
-                <Button type="button" className="w-full" disabled={busy || drop.user_locked_in} onClick={() => void lockIn(drop, person?.display_name || t("nav.someone"))}>{drop.user_locked_in ? <Copy k="discover.drops.locked" /> : <Copy k="discover.drops.lock" />}</Button>
-              </article>
-            );
-          }) : <Empty title={t("discover.drops.empty.title")} body={t("discover.drops.empty.body")} />}
-        </section>
-      ) : null}
-
       {match ? (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-6" role="dialog" aria-label={t("popup.match.aria")}>
           <div className="w-full max-w-sm rounded-[28px] bg-white p-6 text-center">
@@ -361,21 +286,4 @@ export function DiscoverBoard() {
       ) : null}
     </div>
   );
-}
-
-function nextDrop(now: number) {
-  const date = new Date(now);
-  const opens = new Date(date);
-  opens.setDate(opens.getDate() - ((opens.getDay() + 3) % 7));
-  opens.setHours(20, 0, 0, 0);
-  const closes = new Date(opens);
-  closes.setDate(closes.getDate() + 1);
-  closes.setHours(8, 0, 0, 0);
-  if (date >= opens && date < closes) {
-    const hours = Math.max(1, Math.ceil((closes.getTime() - date.getTime()) / 3_600_000));
-    return { open: true as const, hours, days: 0 };
-  }
-  const target = date >= closes ? new Date(opens.getTime() + 7 * 86_400_000) : opens;
-  const days = Math.max(0, Math.ceil((target.getTime() - date.getTime()) / 86_400_000));
-  return { open: false as const, hours: 0, days };
 }
