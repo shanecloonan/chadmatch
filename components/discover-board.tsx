@@ -266,7 +266,13 @@ export function DiscoverBoard() {
       {error ? <Notice><Shown text={error} /></Notice> : null}
       {note ? <Notice tone="ok"><Resolved>{note}</Resolved></Notice> : null}
 
-      {view === "globe" ? <GlobeView pins={pins} /> : null}
+      {view === "globe" ? (
+        <div className="space-y-3">
+          <a className="btn btn-primary w-full" href="/globe"><Copy k="discover.globe.openChat" /></a>
+          <p className="text-xs leading-relaxed text-muted"><Copy k="discover.globe.chatNote" /></p>
+          <GlobeView pins={pins} />
+        </div>
+      ) : null}
 
       {view === "cards" && tab === "auto" ? (
         <section className="space-y-3 rounded-3xl bg-blush p-4">

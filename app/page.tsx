@@ -123,6 +123,27 @@ export default async function HomePage() {
         </div>
       </section>
 
+      <section className="band" aria-labelledby="globe-title">
+        <div className="wrap">
+          <p className="kicker"><i /> <Copy k="home.globe.kicker" /></p>
+          <h2 id="globe-title"><Copy k="home.globe.title" /></h2>
+          <p className="lede"><Copy k="home.globe.lede" /></p>
+          <div className="pools">
+            <article className="pool">
+              <h3><Copy k="home.globe.anon.title" /></h3>
+              <p><Copy k="home.globe.anon.body" /></p>
+            </article>
+            <article className="pool">
+              <h3><Copy k="home.globe.face.title" /></h3>
+              <p><Copy k="home.globe.face.body" /></p>
+            </article>
+          </div>
+          <div className="cta-row">
+            <a className="btn btn-primary cta" href="/globe"><Copy k="home.globe.cta" /></a>
+          </div>
+        </div>
+      </section>
+
       <section className="band band-ink" aria-labelledby="dark-title">
         <div className="wrap">
           <p className="kicker"><i /> <Copy k="home.dark.kicker" /></p>

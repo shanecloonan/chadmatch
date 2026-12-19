@@ -2,6 +2,7 @@ export type Gender = "man" | "woman";
 export type ScoreVisibility = "public" | "private";
 export type AdmissionStatus = "pending_scan" | "admitted" | "waitlisted";
 export type ActiveMode = "auto" | "swipe" | "drops";
+export type MatchMode = ActiveMode | "globe";
 export type DiscoverTab = ActiveMode | "rate";
 
 export type Profile = {
@@ -109,7 +110,7 @@ export type MatchRow = {
   id: string;
   user_a: string;
   user_b: string;
-  mode: ActiveMode;
+  mode: MatchMode;
   score_delta: number | null;
   status: "active" | "unmatched";
   created_at: string;

@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { CircleUser, Compass, MessageCircleHeart, Moon, Video } from "lucide-react";
+import { CircleUser, Compass, Globe, MessageCircleHeart, Moon, Video } from "lucide-react";
 import { useAuth } from "@/components/auth-provider";
 import { Copy, Resolved } from "@/components/copy";
 import { useSiteCopy } from "@/components/SiteCopyProvider";
@@ -28,6 +28,10 @@ export function AppShell({ children, title, header }: { children: React.ReactNod
             <p className="font-serif text-[22px] leading-none"><Copy k="nav.brand" /></p>
             {title ? <p className="mt-1 truncate text-xs text-muted"><Resolved>{title}</Resolved></p> : null}
           </div>
+          <a href="/globe" className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold ${pathname.startsWith("/globe") ? "bg-pink text-white" : "bg-blush text-ink"}`}>
+            <Globe size={14} strokeWidth={1.75} />
+            <Copy k="nav.globeChat" />
+          </a>
           {header}
         </header>
         <main className="min-h-0 flex-1 overflow-y-auto">{children}</main>
