@@ -43,9 +43,11 @@ export const SITE_COPY_CATALOG = [
   entry("meta.logoAlt", "Homepage", "Logo alt text", "Rating Match"),
 
   entry("home.hero.tagline", "Homepage", "Hero tagline", "Looksmatched Dating."),
-  entry("home.hero.quote", "Homepage", "Hero quote line", "“Like Tinder, Omegle, and BeReal had a baby.”"),
+  entry("home.hero.quote", "Homepage", "Hero quote line", "Like Tinder, Omegle, and BeReal had a baby."),
   entry("home.nav.feed", "Homepage", "Homepage public feed link", "Public Feed"),
   entry("home.nav.globe", "Homepage", "Homepage Globe link", "Globe"),
+  entry("home.nav.menu", "Homepage", "Homepage menu button", "Menu"),
+  entry("home.nav.close", "Homepage", "Homepage close menu button", "Close menu"),
   entry("home.hero.mode.7.num", "Homepage", "Hero mode 7 number", "07"),
   entry("home.hero.mode.7.title", "Homepage", "Hero mode 7 title", "Public Feed"),
   entry("home.hero.mode.7.line", "Homepage", "Hero mode 7 line", "No login. Watch opted-in Face Cards and vote 1–10."),

@@ -1,6 +1,7 @@
 import { HomeExampleScore } from "@/components/bell-curve";
 import { Copy } from "@/components/copy";
 import { EnterApp } from "@/components/enter-app";
+import { HomeNav } from "@/components/home-nav";
 import { SiteMap } from "@/components/site-map";
 import { getServerSiteCopy } from "@/lib/site-copy-server";
 import type { SiteCopyKey } from "@/lib/site-copy";
@@ -47,17 +48,7 @@ export default async function HomePage() {
   const { t } = await getServerSiteCopy();
   return (
     <div className="landing">
-      <nav className="home-nav wrap" aria-label={t("nav.aria")}>
-        <a href="/" className="home-nav-brand">
-          <img src="/x10-logo.jpg" alt={t("meta.logoAlt")} width={36} height={36} />
-          <Copy k="nav.brand" />
-        </a>
-        <div className="home-nav-links">
-          <a href="/rate"><Copy k="home.nav.feed" /></a>
-          <a href="/globe"><Copy k="home.nav.globe" /></a>
-          <a href="/auth?mode=signin"><Copy k="nav.signIn" /></a>
-        </div>
-      </nav>
+      <HomeNav />
       <header className="hero">
         <h1>
           <img className="logo" src="/x10-logo.jpg" alt={t("meta.logoAlt")} width={1408} height={1408} />
@@ -90,25 +81,12 @@ export default async function HomePage() {
         </div>
       </header>
 
-      <SiteMap />
-
-      <section className="band" aria-labelledby="feed-title">
-        <div className="wrap">
-          <p className="kicker"><i /> <Copy k="home.feed.kicker" /></p>
-          <h2 id="feed-title"><Copy k="home.feed.title" /></h2>
-          <p className="lede"><Copy k="home.feed.lede" /></p>
-          <div className="cta-row">
-            <a className="btn btn-primary cta" href="/rate"><Copy k="home.feed.cta" /></a>
-          </div>
-        </div>
-      </section>
-
       <section className="band band-blush" aria-labelledby="scan-title">
         <div className="wrap">
           <p className="kicker"><i aria-hidden="true" /> <Copy k="home.scan.kicker" /></p>
           <h2 id="scan-title"><Copy k="home.scan.title" /></h2>
           <p className="lede"><Copy k="home.scan.lede" /></p>
-          <p className="card mt-6 max-w-2xl px-5 py-4 text-sm font-semibold leading-relaxed"><Copy k="home.scan.lock" /></p>
+          <p className="card scan-lock"><Copy k="home.scan.lock" /></p>
           <div className="grid-2">
             <figure className="card overflow-hidden">
               <ol className="space-y-4 p-6">
@@ -188,8 +166,19 @@ export default async function HomePage() {
               <p><Copy k="home.globe.face.body" /></p>
             </article>
           </div>
-          <div className="cta-row">
+          <div className="cta-row cta-start">
             <a className="btn btn-primary cta" href="/globe"><Copy k="home.globe.cta" /></a>
+          </div>
+        </div>
+      </section>
+
+      <section className="band band-blush" aria-labelledby="feed-title">
+        <div className="wrap">
+          <p className="kicker"><i /> <Copy k="home.feed.kicker" /></p>
+          <h2 id="feed-title"><Copy k="home.feed.title" /></h2>
+          <p className="lede"><Copy k="home.feed.lede" /></p>
+          <div className="cta-row cta-start">
+            <a className="btn btn-primary cta" href="/rate"><Copy k="home.feed.cta" /></a>
           </div>
         </div>
       </section>
@@ -258,6 +247,8 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+
+      <SiteMap />
 
       <section className="band closing" aria-labelledby="close-title">
         <div className="wrap">
