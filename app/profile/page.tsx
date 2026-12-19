@@ -11,10 +11,12 @@ import { ScoreRow, VerifiedBadge } from "@/components/scores";
 import { LocationButton, StatureFields } from "@/components/profile-fields";
 import { ExtraPhotos } from "@/components/extra-photos";
 import { AfterDarkSettings } from "@/components/after-dark-settings";
+import { LiveVideoLockCard } from "@/components/live-video-lock";
 import { Button, Field, Notice } from "@/components/ui";
 import { Copy, Resolved, Shown, useCopyText } from "@/components/copy";
 import { createBrowserSupabase } from "@/lib/supabase";
 import { cmToFeetInches, feetInchesToCm, formatDuration, formatScore } from "@/lib/format";
+import { liveVideoLock } from "@/lib/live-video";
 import { genderLabel } from "@/lib/site-copy";
 import { normalizeSwipeCounts } from "@/lib/profile";
 import type { ScoreVisibility, SwipeCounts } from "@/lib/types";
@@ -105,6 +107,7 @@ function ProfileScreen() {
   }
 
   const expiresIn = profile?.scan_expires_at ? new Date(profile.scan_expires_at).getTime() - Date.now() : 0;
+  const lock = liveVideoLock(profile);
 
   return (
     <AppShell title={t("profile.title")}>
@@ -118,6 +121,7 @@ function ProfileScreen() {
               <Portrait path={profile?.avatar_path} alt={profile?.display_name || t("nav.you")} className="aspect-[3/4] w-full" />
             )}
             {profile?.scan_video_path ? <p className="pointer-events-none absolute left-3 top-3 z-20 rounded-full bg-black/55 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-white"><Copy k="nav.liveVideo" /></p> : null}
+            {lock ? <p className="pointer-events-none absolute right-3 top-3 z-20 rounded-full bg-amber-400 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-amber-950"><Copy k="scan.locked.badge" /></p> : null}
           </div>
           {profile?.scan_verified ? <ExtraPhotos /> : null}
           <div className="space-y-2 p-4">
@@ -131,10 +135,14 @@ function ProfileScreen() {
           </div>
         </div>
         {profile?.peoples_score != null ? <BellCurve score={Number(profile.peoples_score)} captionKey="profile.curve" /> : null}
-        <div className="rounded-3xl bg-blush p-4">
-          <p className="text-sm font-semibold">{expiresIn > 0 ? <Copy k="profile.expires" vars={{ duration: formatDuration(expiresIn) }} /> : <Copy k="scan.refresh" />}</p>
-          <a href="/scan" className="btn btn-primary mt-3 w-full">{profile?.scan_video_path ? <Copy k="scan.rerecord" /> : <Copy k="profile.record" />}</a>
-        </div>
+        {lock ? (
+          <LiveVideoLockCard variant="compact" lock={lock} alt={profile?.display_name || t("nav.you")} />
+        ) : (
+          <div className="rounded-3xl bg-blush p-4">
+            <p className="text-sm font-semibold">{expiresIn > 0 ? <Copy k="profile.expires" vars={{ duration: formatDuration(expiresIn) }} /> : <Copy k="scan.refresh" />}</p>
+            <a href="/scan" className="btn btn-primary mt-3 w-full">{profile?.scan_video_path ? <Copy k="scan.rerecord" /> : <Copy k="profile.record" />}</a>
+          </div>
+        )}
         <div className="space-y-2">
           <div className="grid grid-cols-2 gap-2">
             {(["public", "private"] as const).map((pool) => (

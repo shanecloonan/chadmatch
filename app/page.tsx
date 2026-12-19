@@ -37,6 +37,7 @@ export default async function HomePage() {
           <p className="kicker"><i aria-hidden="true" /> <Copy k="home.scan.kicker" /></p>
           <h2 id="scan-title"><Copy k="home.scan.title" /></h2>
           <p className="lede"><Copy k="home.scan.lede" /></p>
+          <p className="card mt-6 max-w-2xl px-5 py-4 text-sm font-semibold leading-relaxed"><Copy k="home.scan.lock" /></p>
           <div className="grid-2">
             <figure className="card overflow-hidden">
               <ol className="space-y-4 p-6">

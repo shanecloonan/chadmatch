@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { InitialRatingField } from "@/components/initial-rating";
 import { prepareInlineVideo } from "@/components/live-video";
+import { LiveVideoLockNotice } from "@/components/live-video-lock";
 import { Button } from "@/components/ui";
 import { Copy, Shown, useCopyText } from "@/components/copy";
 import type { CopyFn } from "@/lib/site-copy";
@@ -598,12 +599,13 @@ export function LiveVideoCheck({
                 {faceBusy ? <Copy k="scan.face.retrying" /> : <Copy k="scan.face.retry" />}
               </Button>
             ) : null}
+            <LiveVideoLockNotice />
             <Button
               type="button"
               className="w-full"
               variant={canSubmit ? "primary" : "ghost"}
               disabled={busy || !canSubmit}
-              aria-describedby={review?.face === "rejected" || review?.face === "unavailable" ? "face-check-note" : undefined}
+              aria-describedby={["live-video-lock-notice", review?.face === "rejected" || review?.face === "unavailable" ? "face-check-note" : null].filter(Boolean).join(" ")}
               onClick={() => {
                 if (review && review.face === "passed") onSubmit(review);
               }}

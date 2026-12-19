@@ -101,6 +101,22 @@ export function milesToKm(miles: number | null) {
   return Math.round(miles * 1.609344 * 10) / 10;
 }
 
+export function formatUnlockDate(date: Date) {
+  const datePart = new Intl.DateTimeFormat("en-US", {
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(date);
+  const timePart = new Intl.DateTimeFormat("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: "UTC",
+    timeZoneName: "short",
+  }).format(date);
+  return `${datePart} at ${timePart}`;
+}
+
 export function formatDuration(ms: number) {
   if (ms <= 0) return "0m";
   const total = Math.floor(ms / 60000);
