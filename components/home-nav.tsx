@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { Copy } from "@/components/copy";
+import { Logo } from "@/components/logo";
 import { useSiteCopy } from "@/components/SiteCopyProvider";
 
 const LINKS = [
@@ -43,7 +44,7 @@ export function HomeNav() {
     <nav ref={rootRef} className="home-nav" aria-label={t("nav.aria")}>
       <div className="wrap home-nav-inner">
         <a href="/" className="home-nav-brand">
-          <img src="/x10-logo.jpg" alt={t("meta.logoAlt")} width={36} height={36} />
+          <Logo alt={t("meta.logoAlt")} width={36} height={36} />
           <Copy k="nav.brand" />
         </a>
         <div className="home-nav-menu">
