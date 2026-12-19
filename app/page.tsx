@@ -1,6 +1,7 @@
 import { HomeExampleScore } from "@/components/bell-curve";
 import { Copy } from "@/components/copy";
 import { EnterApp } from "@/components/enter-app";
+import { HomeNav } from "@/components/home-nav";
 import { SiteMap } from "@/components/site-map";
 import { getServerSiteCopy } from "@/lib/site-copy-server";
 import type { SiteCopyKey } from "@/lib/site-copy";
@@ -47,17 +48,7 @@ export default async function HomePage() {
   const { t } = await getServerSiteCopy();
   return (
     <div className="landing">
-      <nav className="home-nav wrap" aria-label={t("nav.aria")}>
-        <a href="/" className="home-nav-brand">
-          <img src="/x10-logo.jpg" alt={t("meta.logoAlt")} width={36} height={36} />
-          <Copy k="nav.brand" />
-        </a>
-        <div className="home-nav-links">
-          <a href="/rate"><Copy k="home.nav.feed" /></a>
-          <a href="/globe"><Copy k="home.nav.globe" /></a>
-          <a href="/auth?mode=signin"><Copy k="nav.signIn" /></a>
-        </div>
-      </nav>
+      <HomeNav />
       <header className="hero">
         <h1>
           <img className="logo" src="/x10-logo.jpg" alt={t("meta.logoAlt")} width={1408} height={1408} />
@@ -89,8 +80,6 @@ export default async function HomePage() {
           </div>
         </div>
       </header>
-
-      <SiteMap />
 
       <section className="band" aria-labelledby="feed-title">
         <div className="wrap">
@@ -272,6 +261,7 @@ export default async function HomePage() {
         <p className="font-semibold"><Copy k="home.footer.brand" /></p>
         <p className="muted"><Copy k="home.footer.rights" vars={{ year }} /></p>
       </footer>
+      <SiteMap />
       <section className="wrap disclosures" aria-labelledby="disclosures-title">
         <h2 id="disclosures-title"><Copy k="home.disclosures.title" /></h2>
         <p><Copy k="home.disclosures.independent" /></p>
