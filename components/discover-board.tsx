@@ -1,26 +1,19 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import dynamic from "next/dynamic";
 import { Heart, Shuffle, X } from "lucide-react";
 import { createBrowserSupabase } from "@/lib/supabase";
 import { useAuth } from "@/components/auth-provider";
 import { BAND_COPY, distanceBand, formatScore, groupByDistance, milesToKm, personAgeLine } from "@/lib/format";
 import { normalizeDiscover } from "@/lib/profile";
 import { hardNavigate } from "@/lib/navigate";
-import type { DiscoverProfile, DiscoverTab, GlobePin, MatchRow, TierDrop } from "@/lib/types";
+import type { DiscoverProfile, DiscoverTab, MatchRow, TierDrop } from "@/lib/types";
 import { AfterDarkPill } from "@/components/after-dark-preview";
 import { PhotoStack } from "@/components/photo-stack";
 import { BodyStats, ScoreRow, VerifiedBadge } from "@/components/scores";
 import { RateControl } from "@/components/rate-control";
 import { Button, Empty, Notice } from "@/components/ui";
 import { Copy, Resolved, Shown, useCopyText } from "@/components/copy";
-
-function GlobeLoading() {
-  return <p className="p-6 text-sm text-muted"><Copy k="discover.globe.loading" /></p>;
-}
-
-const GlobeView = dynamic(() => import("@/components/globe-view").then((mod) => mod.GlobeView), { ssr: false, loading: () => <GlobeLoading /> });
 
 const TABS: { id: DiscoverTab; label: "discover.tab.auto" | "discover.tab.swipe" | "discover.tab.drops" | "discover.tab.rate" }[] = [
   { id: "auto", label: "discover.tab.auto" },
@@ -41,10 +34,8 @@ export function DiscoverBoard() {
   const { t, report } = useCopyText();
   const [tab, setTab] = useState<DiscoverTab>(profile?.active_mode ?? "auto");
   const [radius, setRadius] = useState<number | null>(50);
-  const [view, setView] = useState<"cards" | "globe">("cards");
   const [people, setPeople] = useState<DiscoverProfile[]>([]);
   const [drops, setDrops] = useState<TierDrop[]>([]);
-  const [pins, setPins] = useState<GlobePin[]>([]);
   const [band, setBand] = useState<1 | 2>(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -94,24 +85,6 @@ export function DiscoverBoard() {
   useEffect(() => {
     void load();
   }, [load]);
-
-  useEffect(() => {
-    if (view !== "globe") return;
-    let dead = false;
-    void (async () => {
-      try {
-        const { data, error: pinError } = await createBrowserSupabase().rpc("cm_get_globe_pins");
-        if (dead) return;
-        if (pinError) setError(report(pinError));
-        setPins((data ?? []) as GlobePin[]);
-      } catch (cause) {
-        if (!dead) setError(report(cause));
-      }
-    })();
-    return () => {
-      dead = true;
-    };
-  }, [view]);
 
   async function chooseTab(next: DiscoverTab) {
     setTab(next);
@@ -247,16 +220,13 @@ export function DiscoverBoard() {
 
   return (
     <div className="space-y-4 px-4 py-4">
-      <div className="flex gap-2">
-        <Button type="button" variant="soft" className="flex-1" onClick={() => void randomMatch()} disabled={busy}><Shuffle size={16} /> <Copy k="nav.randomMatch" /></Button>
-        <Button type="button" variant={view === "globe" ? "primary" : "ghost"} onClick={() => setView(view === "globe" ? "cards" : "globe")}><Copy k="nav.globe" /></Button>
-      </div>
+      <Button type="button" variant="soft" className="w-full" onClick={() => void randomMatch()} disabled={busy}><Shuffle size={16} /> <Copy k="nav.randomMatch" /></Button>
       <div className="flex gap-2 overflow-x-auto pb-1">
         {TABS.map((item) => (
           <button key={item.id} type="button" onClick={() => void chooseTab(item.id)} className={`shrink-0 rounded-full px-3 py-2 text-sm font-semibold ${tab === item.id ? "bg-ink text-white" : "bg-blush text-ink"}`}><Copy k={item.label} /></button>
         ))}
       </div>
-      {view === "cards" && tab !== "drops" ? (
+      {tab !== "drops" ? (
         <div className="flex gap-2">
           {RADII.map((item) => (
             <button key={item.label} type="button" onClick={() => setRadius(item.id)} className={`rounded-full px-3 py-1.5 text-xs font-bold ${radius === item.id ? "bg-pink text-white" : "bg-white ring-1 ring-black/10"}`}><Copy k={item.label} /></button>
@@ -266,15 +236,7 @@ export function DiscoverBoard() {
       {error ? <Notice><Shown text={error} /></Notice> : null}
       {note ? <Notice tone="ok"><Resolved>{note}</Resolved></Notice> : null}
 
-      {view === "globe" ? (
-        <div className="space-y-3">
-          <a className="btn btn-primary w-full" href="/globe"><Copy k="discover.globe.openChat" /></a>
-          <p className="text-xs leading-relaxed text-muted"><Copy k="discover.globe.chatNote" /></p>
-          <GlobeView pins={pins} />
-        </div>
-      ) : null}
-
-      {view === "cards" && tab === "auto" ? (
+      {tab === "auto" ? (
         <section className="space-y-3 rounded-3xl bg-blush p-4">
           <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted"><Copy k="discover.band.kicker" /></p>
           <h2 className="font-serif text-4xl leading-none"><Copy k="discover.band.title" vars={{ band: band.toFixed(1) }} /></h2>
@@ -288,7 +250,7 @@ export function DiscoverBoard() {
         </section>
       ) : null}
 
-      {view === "cards" && tab === "swipe" ? (
+      {tab === "swipe" ? (
         card ? (
           <article className="overflow-hidden rounded-[28px] bg-white shadow-[0_16px_50px_rgba(255,45,120,0.12)] ring-1 ring-black/5" style={{ transform: `translateX(${drag}px) rotate(${drag / 28}deg)` }} onPointerDown={(event) => {
             const start = event.clientX;
@@ -330,7 +292,7 @@ export function DiscoverBoard() {
         ) : loading ? <p className="text-sm text-muted"><Copy k="discover.loadingDeck" /></p> : <Empty title={t("discover.emptyDeck.title")} body={t("discover.emptyDeck.body")} />
       ) : null}
 
-      {view === "cards" && (tab === "auto" || tab === "rate") ? (
+      {(tab === "auto" || tab === "rate") ? (
         loading ? <p className="text-sm text-muted"><Copy k="discover.loadingPeople" /></p> : groups.length ? groups.map((group) => (
           <section key={group.key} className="space-y-3">
             <h3 className="text-xs font-bold uppercase tracking-[0.14em] text-muted"><Copy k={BAND_COPY[group.key]} /></h3>
@@ -355,7 +317,7 @@ export function DiscoverBoard() {
         )) : <Empty title={t("discover.emptyPeople.title")} body={t("discover.emptyPeople.body")} />
       ) : null}
 
-      {view === "cards" && tab === "drops" ? (
+      {tab === "drops" ? (
         <section className="space-y-3">
           <div className="rounded-3xl bg-blush p-4">
             <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted">{thursday.open ? <Copy k="discover.drops.open" /> : <Copy k="discover.drops.next" />}</p>

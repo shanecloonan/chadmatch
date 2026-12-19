@@ -1,10 +1,6 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import type { GlobePin } from "@/lib/types";
-import { formatPlace } from "@/lib/format";
-import { Copy } from "@/components/copy";
-import { useSiteCopy } from "@/components/SiteCopyProvider";
 
 const PINK: [number, number, number] = [1, 0.176, 0.47];
 
@@ -22,34 +18,20 @@ function focusAngles(lat: number, lng: number) {
 }
 
 export function GlobeView({
-  pins = [],
   markers,
   focus = null,
-  showPinList = true,
   canvasClassName = "aspect-square w-full cursor-grab rounded-full",
   ariaLabel,
 }: {
-  pins?: GlobePin[];
-  markers?: GlobeMarker[];
+  markers: GlobeMarker[];
   focus?: [number, number] | null;
-  showPinList?: boolean;
   canvasClassName?: string;
-  ariaLabel?: string;
+  ariaLabel: string;
 }) {
-  const { t } = useSiteCopy();
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const markersRef = useRef<GlobeMarker[]>([]);
+  const markersRef = useRef<GlobeMarker[]>(markers);
   const focusRef = useRef<[number, number] | null>(focus);
-  const label = ariaLabel ?? t("discover.globe.aria");
-
-  const pinMarkers: GlobeMarker[] = pins
-    .filter((pin) => pin.approx_lat != null && pin.approx_lng != null)
-    .map((pin) => ({
-      location: [Number(pin.approx_lat), Number(pin.approx_lng)] as [number, number],
-      size: Math.min(0.09, 0.02 + Number(pin.member_count) * 0.01),
-      color: PINK,
-    }));
-  markersRef.current = markers ?? pinMarkers;
+  markersRef.current = markers;
   focusRef.current = focus;
 
   useEffect(() => {
@@ -163,22 +145,5 @@ export function GlobeView({
     };
   }, []);
 
-  return (
-    <div className="space-y-4">
-      <canvas ref={canvasRef} className={canvasClassName} aria-label={label} />
-      {showPinList ? (
-        <>
-          <ul className="space-y-2">
-            {pins.map((pin) => (
-              <li key={`${pin.city}-${pin.region}-${pin.member_count}`} className="flex items-center justify-between rounded-2xl bg-blush px-3 py-2 text-sm">
-                <span className="font-semibold">{formatPlace(pin.city, pin.region) || <Copy k="shared.unnamedCity" />}</span>
-                <span className="text-muted"><Copy k="discover.globe.count" vars={{ n: pin.member_count, label: t(pin.member_count === 1 ? "discover.globe.member" : "discover.globe.members") }} /></span>
-              </li>
-            ))}
-          </ul>
-          <p className="text-xs leading-relaxed text-muted"><Copy k="discover.globe.note" /></p>
-        </>
-      ) : null}
-    </div>
-  );
+  return <canvas ref={canvasRef} className={canvasClassName} aria-label={ariaLabel} />;
 }

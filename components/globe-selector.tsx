@@ -67,7 +67,6 @@ export function GlobeSelector({
       <GlobeView
         markers={markers}
         focus={focus}
-        showPinList={false}
         ariaLabel={t("globe.aria.selector")}
         canvasClassName="mx-auto aspect-square w-full max-w-[280px] cursor-grab rounded-full"
       />
