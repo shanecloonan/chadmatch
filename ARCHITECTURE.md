@@ -16,15 +16,15 @@ People's Rating is the only score, a crowd /10. A new member sets `initial_self_
 
 Auto-Match uses `cm_private.effective_score`, which is 100% `peoples_score`. The default band is ±1.0 point (`p_max_delta`), with ±2.0 available in the app. The server accepts roughly 0.5 to 2.0.
 
-## Pools, distance, and the globe
+## Pools and distance
 
 Public and Private pools are symmetrical. Private scores, including People's Rating, are nulled in SQL for other members. Your own profile still shows them.
 
-Browser geolocation is offset by a random 0.6–1.4 miles before `lat`/`lng` is saved. Discover distances come back as whole miles with a 2-mile floor. `cm_get_globe_pins` rounds city clusters to 0.1° (about 7 miles). Raw coordinates of other members are never returned.
+Browser geolocation is offset by a random 0.6–1.4 miles before `lat`/`lng` is saved. Discover distances come back as whole miles with a 2-mile floor. Raw coordinates of other members are never returned.
 
 ## Meeting and talking
 
-Classic Swipe writes `cm_swipes`. A mutual like creates a match. Tier Drops lock in through `cm_tier_drops` on a Thursday 8:00 p.m. to Friday 8:00 a.m. window. Random Match calls `cm_random_match`. Chat is realtime on `cm_messages` and `cm_message_reactions`, with hearts, replies, and photos in `cm-chat-media`. The Lounge is the same pattern on `cm_lounge_messages` and `cm_lounge_reactions`.
+Classic Swipe writes `cm_swipes`. A mutual like creates a match. Random Match calls `cm_random_match`. Globe at `/globe` is a separate 1-on-1 world chat. Chat is realtime on `cm_messages` and `cm_message_reactions`, with hearts, replies, and photos in `cm-chat-media`. The Lounge is the same pattern on `cm_lounge_messages` and `cm_lounge_reactions`.
 
 ## Reality audit
 

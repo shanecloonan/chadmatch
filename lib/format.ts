@@ -128,22 +128,6 @@ export function formatDuration(ms: number) {
   return `${minutes}m`;
 }
 
-export function dropWindow(now = new Date()) {
-  const opens = new Date(now);
-  const daysSinceThursday = (opens.getDay() + 3) % 7;
-  opens.setDate(opens.getDate() - daysSinceThursday);
-  opens.setHours(20, 0, 0, 0);
-  const closes = new Date(opens);
-  closes.setDate(closes.getDate() + 1);
-  closes.setHours(8, 0, 0, 0);
-  if (now >= opens && now < closes) return { phase: "open" as const, opens, closes };
-  if (now >= closes) {
-    opens.setDate(opens.getDate() + 7);
-    closes.setDate(closes.getDate() + 7);
-  }
-  return { phase: "waiting" as const, opens, closes };
-}
-
 export function formatWhen(iso: string, t: CopyFn = defaultCopy) {
   const date = new Date(iso);
   const diff = Date.now() - date.getTime();
