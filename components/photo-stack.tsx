@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { LiveVideoPlayer } from "@/components/live-video";
+import { LiveVideoPlayer, type WatchGateSnapshot } from "@/components/live-video";
 import { Portrait } from "@/components/portrait";
 import { Copy } from "@/components/copy";
 import { useSiteCopy } from "@/components/SiteCopyProvider";
@@ -12,12 +12,18 @@ export function PhotoStack({
   extraPaths,
   alt,
   className = "",
+  gatedWatch = false,
+  watchComplete = true,
+  onWatchChange,
 }: {
   avatarPath: string | null | undefined;
   videoPath?: string | null;
   extraPaths?: string[] | null;
   alt: string;
   className?: string;
+  gatedWatch?: boolean;
+  watchComplete?: boolean;
+  onWatchChange?: (state: WatchGateSnapshot) => void;
 }) {
   const { t } = useSiteCopy();
   const extras = (extraPaths ?? []).filter(Boolean).slice(0, 3);
@@ -25,17 +31,30 @@ export function PhotoStack({
   const slideKey = slides.join("|");
   const [index, setIndex] = useState(0);
   useEffect(() => setIndex(0), [slideKey]);
+  useEffect(() => {
+    if (!gatedWatch || videoPath) return;
+    onWatchChange?.({ complete: true, remaining: 0, progress: 1, duration: null, failed: true });
+  }, [gatedWatch, onWatchChange, videoPath]);
   const current = Math.min(index, slides.length - 1);
   const many = extras.length > 0;
+  const photosLocked = gatedWatch && !watchComplete;
 
   function go(next: number) {
+    if (photosLocked) return;
     setIndex(Math.max(0, Math.min(slides.length - 1, next)));
   }
 
   return (
     <div className={`relative overflow-hidden bg-blush ${className}`}>
       {current === 0 && videoPath ? (
-        <LiveVideoPlayer videoPath={videoPath} posterPath={avatarPath} alt={alt} className="h-full w-full" />
+        <LiveVideoPlayer
+          videoPath={videoPath}
+          posterPath={avatarPath}
+          alt={alt}
+          className="h-full w-full"
+          gated={gatedWatch}
+          onWatchChange={onWatchChange}
+        />
       ) : (
         <Portrait path={(current === 0 ? avatarPath : slides[current]) || null} alt={alt} className="h-full w-full" />
       )}
@@ -51,7 +70,7 @@ export function PhotoStack({
           <Copy k="nav.liveVideo" />
         </span>
       ) : null}
-      {many ? (
+      {many && !photosLocked ? (
         <>
           <button
             type="button"

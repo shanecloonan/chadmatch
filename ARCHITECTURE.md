@@ -8,7 +8,7 @@ Rating Match is a mobile-first Next.js app. The live video check is always the f
 
 The poster is a JPEG grabbed from the camera during the first step. Both files go to the private `cm-scans` bucket: `<user_id>/live-video-<timestamp>.<ext>` and `<user_id>/poster-<timestamp>.jpg`. `cm_submit_live_video` stores the paths, sets the poster as the avatar, and admits the member for 30 days.
 
-Optional extras live in the same bucket at `<user_id>/extra-<timestamp>.<ext>` and are stored on `cm_profiles.extra_photo_paths` (maximum 3). Discover returns `scan_video_path` so Card #1 can play the muted looping clip. The live video stays slide 1.
+Optional extras live in the same bucket at `<user_id>/extra-<timestamp>.<ext>` and are stored on `cm_profiles.extra_photo_paths` (maximum 3). Discover returns `scan_video_path` so Card #1 can play the live clip. The live video stays slide 1. On Classic Swipe, Card #1 plays once through its full duration before the 1.0–10.0 rating unlocks. Pass, like, swipe gestures, and keyboard next stay locked until that rating is entered. The rating is saved with `cm_cast_score_vote`, then the swipe is written to `cm_swipes`.
 
 ## People's Rating and Looksmatch
 
@@ -24,7 +24,7 @@ Browser geolocation is offset by a random 0.6–1.4 miles before `lat`/`lng` is 
 
 ## Meeting and talking
 
-Classic Swipe writes `cm_swipes`. A mutual like creates a match. Random Match calls `cm_random_match`. Globe at `/globe` is a separate 1-on-1 world chat. Chat is realtime on `cm_messages` and `cm_message_reactions`, with hearts, replies, and photos in `cm-chat-media`. The Lounge is the same pattern on `cm_lounge_messages` and `cm_lounge_reactions`.
+Classic Swipe writes `cm_swipes` after the member watches the live face video and casts a People's Rating. A mutual like creates a match. Random Match calls `cm_random_match`. Globe at `/globe` is a separate 1-on-1 world chat. Chat is realtime on `cm_messages` and `cm_message_reactions`, with hearts, replies, and photos in `cm-chat-media`. The Lounge is the same pattern on `cm_lounge_messages` and `cm_lounge_reactions`.
 
 ## Reality audit
 

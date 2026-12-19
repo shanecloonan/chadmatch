@@ -142,6 +142,7 @@ export default async function HomePage() {
               </article>
             ))}
           </div>
+          <p className="lede"><Copy k="home.mode.2.gate" /></p>
         </div>
       </section>
 

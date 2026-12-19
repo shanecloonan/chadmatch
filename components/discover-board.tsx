@@ -7,6 +7,7 @@ import { useAuth } from "@/components/auth-provider";
 import { BAND_COPY, distanceBand, formatScore, groupByDistance, milesToKm, personAgeLine } from "@/lib/format";
 import { normalizeDiscover } from "@/lib/profile";
 import { hardNavigate } from "@/lib/navigate";
+import { clampRating } from "@/lib/watch-gate";
 import type { DiscoverProfile, DiscoverTab, MatchRow } from "@/lib/types";
 import { AfterDarkPill } from "@/components/after-dark-preview";
 import { PhotoStack } from "@/components/photo-stack";
@@ -14,6 +15,7 @@ import { BodyStats, ScoreRow, VerifiedBadge } from "@/components/scores";
 import { RateControl } from "@/components/rate-control";
 import { Button, Empty, Notice } from "@/components/ui";
 import { Copy, Resolved, Shown, useCopyText } from "@/components/copy";
+import type { WatchGateSnapshot } from "@/components/live-video";
 
 const TABS: { id: DiscoverTab; label: "discover.tab.auto" | "discover.tab.swipe" | "discover.tab.rate" }[] = [
   { id: "auto", label: "discover.tab.auto" },
@@ -42,6 +44,8 @@ export function DiscoverBoard() {
   const [deckIndex, setDeckIndex] = useState(0);
   const [drag, setDrag] = useState(0);
   const [match, setMatch] = useState<{ id: string; name: string } | null>(null);
+  const [watchComplete, setWatchComplete] = useState(false);
+  const [rating, setRating] = useState<number | null>(null);
 
   const load = useCallback(async () => {
     if (!userId) return;
@@ -68,6 +72,20 @@ export function DiscoverBoard() {
     void load();
   }, [load]);
 
+  const card = people[deckIndex];
+
+  useEffect(() => {
+    setWatchComplete(!card?.scan_video_path);
+    setRating(null);
+    setDrag(0);
+  }, [card?.id, card?.scan_video_path]);
+
+  const canDecide = Boolean(card) && watchComplete && rating != null && !busy;
+
+  const onWatchChange = useCallback((state: WatchGateSnapshot) => {
+    if (state.complete) setWatchComplete(true);
+  }, []);
+
   async function chooseTab(next: DiscoverTab) {
     setTab(next);
     setNote(null);
@@ -89,12 +107,28 @@ export function DiscoverBoard() {
   }
 
   async function swipe(person: DiscoverProfile, direction: "like" | "pass") {
-    if (!userId || busy) return;
+    if (!userId || busy || !watchComplete || rating == null) return;
     setBusy(true);
     setDrag(0);
     setError(null);
     try {
       const supabase = createBrowserSupabase();
+      const score = clampRating(rating);
+      const { data, error: voteError } = await supabase.rpc("cm_cast_score_vote", { p_target_id: person.id, p_score: score });
+      if (voteError) {
+        setError(report(voteError));
+        return;
+      }
+      const row = Array.isArray(data) ? data[0] : data;
+      const peoples = row?.peoples_score == null ? null : Number(row.peoples_score);
+      const count = row?.peoples_vote_count == null ? null : Number(row.peoples_vote_count);
+      const mine = row?.my_vote == null ? score : Number(row.my_vote);
+      setPeople((rows) => rows.map((item) => item.id === person.id ? {
+        ...item,
+        peoples_score: Number.isFinite(peoples as number) ? peoples : item.peoples_score,
+        peoples_vote_count: count ?? item.peoples_vote_count,
+        my_vote: mine,
+      } : item));
       const { error: swipeError } = await supabase.from("cm_swipes").insert({
         swiper_id: userId,
         target_id: person.id,
@@ -103,20 +137,37 @@ export function DiscoverBoard() {
       });
       if (swipeError) setError(report(swipeError));
       else if (direction === "like") {
-        const { data, error: matchError } = await supabase.from("cm_matches").select("id, user_a, user_b, mode, score_delta, status, created_at").eq("status", "active");
+        const { data: matches, error: matchError } = await supabase.from("cm_matches").select("id, user_a, user_b, mode, score_delta, status, created_at").eq("status", "active");
         if (matchError) setError(report(matchError));
         else {
-          const row = ((data ?? []) as MatchRow[]).find((item) => item.user_a === person.id || item.user_b === person.id);
-          if (row) await openMatch(row, person.display_name || t("nav.someone"));
+          const matched = ((matches ?? []) as MatchRow[]).find((item) => item.user_a === person.id || item.user_b === person.id);
+          if (matched) await openMatch(matched, person.display_name || t("nav.someone"));
         }
       }
-      setDeckIndex((index) => index + 1);
+      if (!swipeError) setDeckIndex((index) => index + 1);
     } catch (cause) {
       setError(report(cause));
     } finally {
       setBusy(false);
     }
   }
+
+  useEffect(() => {
+    if (tab !== "swipe" || !card) return;
+    function onKey(event: KeyboardEvent) {
+      const target = event.target as HTMLElement | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) return;
+      if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        if (canDecide) void swipe(card, "pass");
+      } else if (event.key === "ArrowRight") {
+        event.preventDefault();
+        if (canDecide) void swipe(card, "like");
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [canDecide, card, tab, watchComplete, rating, busy]);
 
   async function findLooksmatch() {
     setBusy(true);
@@ -171,8 +222,8 @@ export function DiscoverBoard() {
   }
 
   const mine = profile?.peoples_score ?? null;
-  const card = people[deckIndex];
   const groups = groupByDistance(people);
+  const gateHint = !watchComplete ? t("discover.watch.lockActions") : rating == null ? t("discover.rate.needChoice") : null;
 
   return (
     <div className="space-y-4 px-4 py-4">
@@ -206,26 +257,43 @@ export function DiscoverBoard() {
 
       {tab === "swipe" ? (
         card ? (
-          <article className="overflow-hidden rounded-[28px] bg-white shadow-[0_16px_50px_rgba(255,45,120,0.12)] ring-1 ring-black/5" style={{ transform: `translateX(${drag}px) rotate(${drag / 28}deg)` }} onPointerDown={(event) => {
-            const start = event.clientX;
-            const move = (ev: PointerEvent) => setDrag(ev.clientX - start);
-            const up = (ev: PointerEvent) => {
-              const delta = ev.clientX - start;
-              if (delta > 110) void swipe(card, "like");
-              else if (delta < -110) void swipe(card, "pass");
-              else setDrag(0);
-              window.removeEventListener("pointermove", move);
-              window.removeEventListener("pointerup", up);
-              window.removeEventListener("pointercancel", up);
-            };
-            window.addEventListener("pointermove", move);
-            window.addEventListener("pointerup", up);
-            window.addEventListener("pointercancel", up);
-          }}>
-            <div className="relative aspect-[3/4]">
-              <PhotoStack avatarPath={card.avatar_path} videoPath={card.scan_video_path} extraPaths={card.extra_photo_paths} alt={card.display_name || t("discover.alt.member")} className="h-full w-full" />
+          <article
+            key={card.id}
+            className="overflow-hidden rounded-[28px] bg-white shadow-[0_16px_50px_rgba(255,45,120,0.12)] ring-1 ring-black/5"
+            style={{ transform: `translateX(${drag}px) rotate(${drag / 28}deg)` }}
+          >
+            <div
+              className="relative aspect-[3/4]"
+              onPointerDown={(event) => {
+                if (!canDecide) return;
+                const start = event.clientX;
+                const move = (ev: PointerEvent) => setDrag(ev.clientX - start);
+                const up = (ev: PointerEvent) => {
+                  const delta = ev.clientX - start;
+                  if (delta > 110) void swipe(card, "like");
+                  else if (delta < -110) void swipe(card, "pass");
+                  else setDrag(0);
+                  window.removeEventListener("pointermove", move);
+                  window.removeEventListener("pointerup", up);
+                  window.removeEventListener("pointercancel", up);
+                };
+                window.addEventListener("pointermove", move);
+                window.addEventListener("pointerup", up);
+                window.addEventListener("pointercancel", up);
+              }}
+            >
+              <PhotoStack
+                avatarPath={card.avatar_path}
+                videoPath={card.scan_video_path}
+                extraPaths={card.extra_photo_paths}
+                alt={card.display_name || t("discover.alt.member")}
+                className="h-full w-full"
+                gatedWatch
+                watchComplete={watchComplete}
+                onWatchChange={onWatchChange}
+              />
               <div className="absolute right-3 top-3 z-30"><AfterDarkPill person={card} /></div>
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 space-y-2 bg-gradient-to-t from-black/75 to-transparent p-4 text-white">
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 space-y-2 bg-gradient-to-t from-black/75 to-transparent p-4 pb-14 text-white">
                 <p className="text-xs font-bold uppercase tracking-wider"><Copy k={BAND_COPY[distanceBand(card.distance_miles)]} /></p>
                 <h2 className="font-serif text-4xl">{card.display_name} {card.birth_year ? new Date().getFullYear() - card.birth_year : ""}</h2>
                 <p className="text-sm text-white/85"><Resolved>{personAgeLine(card, t)}</Resolved></p>
@@ -236,10 +304,20 @@ export function DiscoverBoard() {
             <div className="space-y-3 p-4">
               <VerifiedBadge />
               {card.bio ? <p className="text-sm leading-relaxed text-body">{card.bio}</p> : null}
-              <RateControl targetId={card.id} initial={card.my_vote} onRated={(result) => setPeople((rows) => rows.map((row) => row.id === card.id ? { ...row, ...result } : row))} />
+              <RateControl
+                targetId={card.id}
+                initial={card.my_vote}
+                locked={!watchComplete}
+                requireChoice
+                chosen={rating != null}
+                hideSubmit
+                onChoose={setRating}
+                onRated={(result) => setPeople((rows) => rows.map((row) => row.id === card.id ? { ...row, ...result } : row))}
+              />
+              {gateHint ? <p className="text-center text-xs font-semibold text-muted"><Resolved>{gateHint}</Resolved></p> : <p className="text-center text-xs text-muted"><Copy k="discover.watch.ready" /></p>}
               <div className="grid grid-cols-2 gap-3">
-                <Button type="button" variant="ghost" onClick={() => void swipe(card, "pass")} disabled={busy}><X /> <Copy k="nav.pass" /></Button>
-                <Button type="button" onClick={() => void swipe(card, "like")} disabled={busy}><Heart /> <Copy k="nav.like" /></Button>
+                <Button type="button" variant="ghost" onClick={() => void swipe(card, "pass")} disabled={!canDecide}><X /> <Copy k="nav.pass" /></Button>
+                <Button type="button" onClick={() => void swipe(card, "like")} disabled={!canDecide}><Heart /> <Copy k="nav.like" /></Button>
               </div>
             </div>
           </article>
