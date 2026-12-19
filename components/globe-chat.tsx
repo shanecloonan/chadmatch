@@ -4,12 +4,12 @@ import { useEffect, useRef, useState } from "react";
 import { GlobeSelector } from "@/components/globe-selector";
 import { useGlobeSession } from "@/components/globe-session";
 import { Portrait } from "@/components/portrait";
-import { VerifiedBadge } from "@/components/scores";
+import { ThreeRatings, VerifiedBadge } from "@/components/scores";
 import { useAuth } from "@/components/auth-provider";
 import { Button, Loader, Notice } from "@/components/ui";
 import { Copy, Resolved, useCopyText } from "@/components/copy";
 import { useSiteCopy } from "@/components/SiteCopyProvider";
-import { ageFromYear, formatPlace, formatScore } from "@/lib/format";
+import { ageFromYear, formatPlace } from "@/lib/format";
 import { firstName, type GlobeFaceCard } from "@/lib/globe-match";
 import { GLOBE_INTERESTS, regionById, type GlobeRegionId } from "@/lib/globe-regions";
 import {
@@ -405,10 +405,9 @@ function FaceCardView({ card }: { card: GlobeFaceCard | null }) {
   if (!card) return <p className="rounded-3xl bg-blush px-3 py-3 text-sm text-muted"><Copy k="globe.card.missing" /></p>;
   const age = ageFromYear(card.birth_year);
   const place = formatPlace(card.city, card.region) || t("globe.card.noCity");
-  const score = card.score_visibility === "public" ? formatScore(card.peoples_score) : null;
   const name = firstName(card.display_name, t("globe.card.member"));
   return (
-    <div className="flex items-center gap-3 rounded-3xl bg-blush p-3">
+    <div className="flex items-start gap-3 rounded-3xl bg-blush p-3">
       <Portrait path={card.avatar_path} alt={name} className="h-14 w-14 rounded-full" />
       <div className="min-w-0 flex-1">
         <p className="truncate font-serif text-2xl leading-none">{name}</p>
@@ -417,7 +416,18 @@ function FaceCardView({ card }: { card: GlobeFaceCard | null }) {
         </p>
         <div className="mt-2 flex flex-wrap gap-2">
           {card.scan_verified ? <VerifiedBadge /> : null}
-          {score ? <span className="chip chip-pink"><Copy k="globe.card.score" vars={{ score }} /></span> : null}
+        </div>
+        <div className="mt-2">
+          <ThreeRatings
+            membersScore={card.peoples_score}
+            membersCount={card.peoples_vote_count}
+            publicScore={card.public_score}
+            publicCount={card.public_vote_count}
+            publicOptIn={card.public_feed_opt_in}
+            postCallScore={card.post_call_score}
+            postCallCount={card.post_call_vote_count}
+            visibility={card.score_visibility}
+          />
         </div>
       </div>
     </div>

@@ -5,14 +5,15 @@ import { RequireProfile, useAuth } from "@/components/auth-provider";
 import { AppShell } from "@/components/app-shell";
 import { Lounge } from "@/components/lounge";
 import { Portrait } from "@/components/portrait";
-import { BodyStats, ScorePills } from "@/components/scores";
+import { BodyStats, ThreeRatings } from "@/components/scores";
 import { Empty, Notice } from "@/components/ui";
 import { Copy, Resolved, Shown, useCopyText } from "@/components/copy";
 import { createBrowserSupabase } from "@/lib/supabase";
-import { formatWhen, personAgeLine } from "@/lib/format";
+import { formatDuration, formatWhen, personAgeLine } from "@/lib/format";
+import { matchWindowOpen, remainingCallWindowMs, videoCallCompleted } from "@/lib/match-window";
 import { modeLabel } from "@/lib/site-copy";
 import { normalizeDiscover } from "@/lib/profile";
-import type { DiscoverProfile, MatchRow, MessageRow } from "@/lib/types";
+import { MATCH_COLUMNS, type DiscoverProfile, type MatchRow, type MessageRow } from "@/lib/types";
 
 function MatchesScreen() {
   const { userId } = useAuth();
@@ -25,15 +26,16 @@ function MatchesScreen() {
     if (!userId) return;
     try {
       const supabase = createBrowserSupabase();
+      await supabase.rpc("cm_expire_stale_matches");
       const [{ data: matches, error: matchError }, { data: people, error: peopleError }] = await Promise.all([
-        supabase.from("cm_matches").select("id, user_a, user_b, mode, score_delta, status, created_at").eq("status", "active").order("created_at", { ascending: false }),
+        supabase.from("cm_matches").select(MATCH_COLUMNS).eq("status", "active").order("created_at", { ascending: false }),
         supabase.rpc("cm_get_related_profiles"),
       ]);
       if (matchError || peopleError) {
         setError(report(matchError || peopleError));
         return;
       }
-      const list = (matches ?? []) as MatchRow[];
+      const list = ((matches ?? []) as MatchRow[]).filter((match) => matchWindowOpen(match));
       const directory = new Map(((people ?? []) as DiscoverProfile[]).map((person) => [person.id, normalizeDiscover(person)]));
       const ids = list.map((match) => match.id);
       const previews = new Map<string, string>();
@@ -99,8 +101,24 @@ function MatchesScreen() {
                   <span className="chip"><Resolved>{modeLabel(match.mode, t)}</Resolved></span>
                   {person ? <span className="text-xs text-muted"><Resolved>{personAgeLine(person, t)}</Resolved></span> : null}
                 </div>
-                {person ? <div className="mt-2"><BodyStats height={person.height_cm} weight={person.weight_lbs} audit={person} /></div> : null}
-                {person ? <div className="mt-2"><ScorePills peoples={person.peoples_score} votes={person.peoples_vote_count} visibility={person.score_visibility} /></div> : null}
+                {person ? <div className="mt-2"><BodyStats height={person.height_cm} weight={person.weight_lbs} /></div> : null}
+                {person ? (
+                  <div className="mt-2">
+                    <ThreeRatings
+                      membersScore={person.peoples_score}
+                      membersCount={person.peoples_vote_count}
+                      publicScore={person.public_score ?? null}
+                      publicCount={person.public_vote_count ?? 0}
+                      publicOptIn={person.public_feed_opt_in}
+                      postCallScore={person.post_call_score}
+                      postCallCount={person.post_call_vote_count}
+                      visibility={person.score_visibility}
+                    />
+                  </div>
+                ) : null}
+                <p className="mt-2 text-xs font-semibold text-pink">
+                  {videoCallCompleted(match) ? <Copy k="matches.call.done" /> : <Copy k="matches.call.window" vars={{ duration: formatDuration(remainingCallWindowMs(match)) }} />}
+                </p>
               </div>
             </a>
           )) : <Empty title={t("matches.empty.title")} body={t("matches.empty.body")} />}

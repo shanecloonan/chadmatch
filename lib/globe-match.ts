@@ -252,6 +252,11 @@ export type GlobeFaceCard = {
   score_visibility: "public" | "private" | null;
   peoples_score: number | null;
   peoples_vote_count: number | null;
+  post_call_score: number | null;
+  post_call_vote_count: number | null;
+  public_feed_opt_in: boolean;
+  public_score: number | null;
+  public_vote_count: number | null;
 };
 
 export function coerceFaceCard(raw: unknown): GlobeFaceCard | null {
@@ -270,7 +275,12 @@ export function coerceFaceCard(raw: unknown): GlobeFaceCard | null {
     scan_verified: row.scan_verified === true,
     score_visibility: row.score_visibility === "public" || row.score_visibility === "private" ? row.score_visibility : null,
     peoples_score: score != null && Number.isFinite(score) ? score : null,
-    peoples_vote_count: typeof row.peoples_vote_count === "number" ? row.peoples_vote_count : null,
+    peoples_vote_count: typeof row.peoples_vote_count === "number" ? row.peoples_vote_count : Number(row.peoples_vote_count ?? 0) || null,
+    post_call_score: typeof row.post_call_score === "number" ? row.post_call_score : typeof row.post_call_score === "string" ? Number(row.post_call_score) : null,
+    post_call_vote_count: typeof row.post_call_vote_count === "number" ? row.post_call_vote_count : Number(row.post_call_vote_count ?? 0) || 0,
+    public_feed_opt_in: row.public_feed_opt_in === true,
+    public_score: typeof row.public_score === "number" ? row.public_score : typeof row.public_score === "string" ? Number(row.public_score) : null,
+    public_vote_count: typeof row.public_vote_count === "number" ? row.public_vote_count : Number(row.public_vote_count ?? 0) || 0,
   };
 }
 

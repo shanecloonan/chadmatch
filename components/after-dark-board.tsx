@@ -6,6 +6,7 @@ import { useAuth } from "@/components/auth-provider";
 import { AfterDarkSettings } from "@/components/after-dark-settings";
 import { peoplesLine } from "@/components/after-dark-preview";
 import { Portrait } from "@/components/portrait";
+import { ThreeRatings } from "@/components/scores";
 import { Button, Empty, Notice } from "@/components/ui";
 import { Copy, Resolved, Shown, useCopyText } from "@/components/copy";
 import { createBrowserSupabase } from "@/lib/supabase";
@@ -453,10 +454,19 @@ function AfterDarkChat({ match, onBack, onUpdated }: { match: AfterDarkMatch; on
             <h3 className="font-serif text-4xl leading-none">{revealedName}</h3>
             {formatStature(match.revealed_height_cm, match.revealed_weight_lbs, t) ? <p className="text-sm font-semibold"><Resolved>{formatStature(match.revealed_height_cm, match.revealed_weight_lbs, t)}</Resolved></p> : null}
             {match.revealed_bio ? <p className="text-sm leading-relaxed text-body">{match.revealed_bio}</p> : null}
-            {match.revealed_peoples_score == null ? (
+            {match.revealed_peoples_score == null && match.revealed_post_call_score == null ? (
               <p className="text-xs text-muted"><Copy k="dark.hiddenScore" /></p>
             ) : (
-              <span className="chip chip-pink"><Copy k="dark.peoplesChip" vars={{ score: formatScore(match.revealed_peoples_score) ?? "" }} /></span>
+              <ThreeRatings
+                membersScore={match.revealed_peoples_score}
+                membersCount={match.revealed_peoples_vote_count}
+                publicScore={match.revealed_public_score}
+                publicCount={match.revealed_public_vote_count}
+                publicOptIn={match.revealed_public_feed_opt_in}
+                postCallScore={match.revealed_post_call_score}
+                postCallCount={match.revealed_post_call_vote_count}
+                visibility="public"
+              />
             )}
           </div>
         </section>

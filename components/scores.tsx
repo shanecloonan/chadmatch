@@ -2,14 +2,9 @@
 
 import { Copy, Resolved } from "@/components/copy";
 import { useSiteCopy } from "@/components/SiteCopyProvider";
-import { auditSummary, formatScore, formatStature } from "@/lib/format";
-import type { AuditCounts, ScoreVisibility } from "@/lib/types";
-
-function traitFlagged(accurate: number, low: number, high: number) {
-  if (low > accurate && low >= high) return true;
-  if (high > accurate && high > low) return true;
-  return false;
-}
+import { formatStature } from "@/lib/format";
+import { ratingLine } from "@/lib/match-window";
+import type { ScoreVisibility } from "@/lib/types";
 
 export function ScorePills({
   peoples,
@@ -28,11 +23,10 @@ export function ScorePills({
   const hidden = !mine && visibility === "private";
   const chip = light ? "chip chip-dark" : "chip chip-pink";
   if (hidden) return <span className={chip}><Copy k="discover.privatePool" /></span>;
-  const score = formatScore(peoples);
-  const count = votes ?? 0;
+  const line = ratingLine(peoples, votes);
   return (
     <span className={chip}>
-      <Copy k="discover.peoplesVotes" vars={{ score: score ?? "—", count, votes: t(count === 1 ? "discover.vote" : "discover.votes") }} />
+      <Copy k="ratings.members.short" vars={{ score: line.score ?? "—", count: line.count, ratings: t(line.count === 1 ? "ratings.one" : "ratings.many") }} />
     </span>
   );
 }
@@ -82,6 +76,76 @@ export function ScoreRow({
   );
 }
 
+export function ThreeRatings({
+  membersScore,
+  membersCount,
+  publicScore,
+  publicCount,
+  publicOptIn = false,
+  postCallScore,
+  postCallCount,
+  visibility,
+  mine = false,
+  light = false,
+}: {
+  membersScore: number | null;
+  membersCount: number | null;
+  publicScore: number | null;
+  publicCount: number | null;
+  publicOptIn?: boolean | null;
+  postCallScore: number | null;
+  postCallCount: number | null;
+  visibility: ScoreVisibility | null;
+  mine?: boolean;
+  light?: boolean;
+}) {
+  const hidden = !mine && visibility === "private";
+  return (
+    <div className={`grid gap-1.5 ${light ? "text-white" : "text-ink"}`}>
+      <RatingRow labelKey="ratings.members" score={hidden ? null : membersScore} count={hidden ? 0 : membersCount} hidden={hidden} light={light} />
+      <RatingRow
+        labelKey="ratings.public"
+        score={publicOptIn ? publicScore : null}
+        count={publicOptIn ? publicCount : 0}
+        hidden={false}
+        emptyKey={publicOptIn ? "ratings.none" : "ratings.public.off"}
+        light={light}
+      />
+      <RatingRow labelKey="ratings.postCall" score={hidden ? null : postCallScore} count={hidden ? 0 : postCallCount} hidden={hidden} light={light} />
+    </div>
+  );
+}
+
+function RatingRow({
+  labelKey,
+  score,
+  count,
+  hidden,
+  emptyKey = "ratings.none",
+  light,
+}: {
+  labelKey: "ratings.members" | "ratings.public" | "ratings.postCall";
+  score: number | null;
+  count: number | null;
+  hidden: boolean;
+  emptyKey?: "ratings.none" | "ratings.public.off";
+  light: boolean;
+}) {
+  const { t } = useSiteCopy();
+  const line = ratingLine(score, count);
+  const value = hidden
+    ? t("discover.privatePool")
+    : line.score
+      ? t("ratings.line", { score: line.score, count: line.count, ratings: t(line.count === 1 ? "ratings.one" : "ratings.many") })
+      : t(emptyKey);
+  return (
+    <p className={`flex items-baseline justify-between gap-3 text-xs font-semibold ${light ? "text-white" : "text-ink"}`}>
+      <span className={light ? "text-white/80" : "text-muted"}><Copy k={labelKey} /></span>
+      <span><Resolved>{value}</Resolved></span>
+    </p>
+  );
+}
+
 export function VerifiedBadge() {
   return (
     <span className="chip chip-pink">
@@ -93,26 +157,14 @@ export function VerifiedBadge() {
 export function BodyStats({
   height,
   weight,
-  audit,
   light = false,
 }: {
   height: number | null;
   weight: number | null;
-  audit?: AuditCounts | null;
   light?: boolean;
 }) {
   const { t } = useSiteCopy();
   const stature = formatStature(height, weight, t);
-  const summary = audit ? auditSummary(audit, t) : null;
-  const flagged = audit
-    ? traitFlagged(audit.height_accurate ?? 0, audit.height_shorter ?? 0, audit.height_taller ?? 0)
-      || traitFlagged(audit.weight_accurate ?? 0, audit.weight_lighter ?? 0, audit.weight_heavier ?? 0)
-    : false;
-  if (!stature && !summary) return null;
-  return (
-    <div className="space-y-1.5">
-      {stature ? <p className={`text-sm font-semibold ${light ? "text-white" : "text-ink"}`}><Resolved>{stature}</Resolved></p> : null}
-      {summary ? <p className={`rounded-2xl px-3 py-2 text-xs font-semibold leading-relaxed ${flagged ? "bg-amber-50 text-amber-950" : light ? "bg-white/15 text-white" : "bg-blush text-ink"}`}><Resolved>{summary}</Resolved></p> : null}
-    </div>
-  );
+  if (!stature) return null;
+  return <p className={`text-sm font-semibold ${light ? "text-white" : "text-ink"}`}><Resolved>{stature}</Resolved></p>;
 }

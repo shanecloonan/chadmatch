@@ -238,6 +238,28 @@ export default async function HomePage() {
         </div>
       </section>
 
+      <section className="band band-blush" aria-labelledby="ratings-title">
+        <div className="wrap">
+          <p className="kicker"><i /> <Copy k="home.ratings.kicker" /></p>
+          <h2 id="ratings-title"><Copy k="home.ratings.title" /></h2>
+          <p className="lede"><Copy k="home.ratings.lede" /></p>
+          <div className="pools pools-3">
+            <article className="pool">
+              <h3><Copy k="home.ratings.members.title" /></h3>
+              <p><Copy k="home.ratings.members.body" /></p>
+            </article>
+            <article className="pool">
+              <h3><Copy k="home.ratings.public.title" /></h3>
+              <p><Copy k="home.ratings.public.body" /></p>
+            </article>
+            <article className="pool">
+              <h3><Copy k="home.ratings.post.title" /></h3>
+              <p><Copy k="home.ratings.post.body" /></p>
+            </article>
+          </div>
+        </div>
+      </section>
+
       <section className="band band-blush" aria-labelledby="safety-title">
         <div className="wrap">
           <p className="kicker"><i /> <Copy k="home.safety.kicker" /></p>

@@ -10,7 +10,7 @@ function isPublicConfirmationPath(pathname: string) {
 }
 
 function withDocumentHeaders(response: NextResponse, accept: string | null) {
-  response.headers.set("Permissions-Policy", "camera=(self), microphone=(), geolocation=(self)");
+  response.headers.set("Permissions-Policy", "camera=(self), microphone=(self), geolocation=(self)");
   if ((accept ?? "").includes("text/html")) {
     response.headers.set("Cache-Control", "private, no-cache, no-store, must-revalidate");
   }

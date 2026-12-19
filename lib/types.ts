@@ -30,6 +30,8 @@ export type Profile = {
   score_visibility: ScoreVisibility;
   peoples_score: number | null;
   peoples_vote_count: number;
+  post_call_score: number | null;
+  post_call_vote_count: number;
   initial_self_score: number | null;
   after_dark_enabled: boolean;
   after_dark_alias: string | null;
@@ -66,13 +68,8 @@ export type DiscoverProfile = {
   peoples_vote_count: number | null;
   my_vote: number | null;
   distance_miles: number | null;
-  audit_total: number | null;
-  height_accurate: number | null;
-  height_shorter: number | null;
-  height_taller: number | null;
-  weight_accurate: number | null;
-  weight_heavier: number | null;
-  weight_lighter: number | null;
+  post_call_score: number | null;
+  post_call_vote_count: number | null;
   after_dark_linked: boolean | null;
   after_dark_alias: string | null;
   after_dark_headline: string | null;
@@ -91,35 +88,33 @@ export type SwipeCounts = {
   no_count: number | null;
 };
 
-export type AuditCounts = Pick<
-  DiscoverProfile,
-  | "audit_total"
-  | "height_accurate"
-  | "height_shorter"
-  | "height_taller"
-  | "weight_accurate"
-  | "weight_heavier"
-  | "weight_lighter"
->;
-
-export type RealityAudit = {
-  id: string;
-  match_id: string;
-  reviewer_id: string;
-  subject_id: string;
-  height_check: "accurate" | "shorter" | "taller";
-  weight_check: "accurate" | "heavier" | "lighter";
-  created_at: string;
-};
-
 export type MatchRow = {
   id: string;
   user_a: string;
   user_b: string;
   mode: MatchMode;
   score_delta: number | null;
-  status: "active" | "unmatched";
+  status: "active" | "unmatched" | "expired";
   created_at: string;
+  video_call_deadline_at: string | null;
+  video_call_completed_at: string | null;
+};
+
+export type MatchCallRow = {
+  id: string;
+  match_id: string;
+  started_by: string;
+  started_at: string;
+  connected_at: string | null;
+  ended_at: string | null;
+  ended_by: string | null;
+};
+
+export type PendingCallRating = {
+  call_id: string;
+  match_id: string;
+  partner_id: string;
+  partner_name: string | null;
 };
 
 export type MessageRow = {
@@ -193,6 +188,12 @@ export type AfterDarkMatch = {
   revealed_weight_lbs: number | null;
   revealed_latest_score: number | null;
   revealed_peoples_score: number | null;
+  revealed_peoples_vote_count: number | null;
+  revealed_post_call_score: number | null;
+  revealed_post_call_vote_count: number | null;
+  revealed_public_feed_opt_in: boolean | null;
+  revealed_public_score: number | null;
+  revealed_public_vote_count: number | null;
 };
 
 export type AfterDarkMessage = {
@@ -204,4 +205,7 @@ export type AfterDarkMessage = {
 };
 
 export const PROFILE_COLUMNS =
-  "id, display_name, gender, birth_year, city, region, lat, lng, bio, height_cm, weight_lbs, latest_score, percentile, admission_status, scan_verified, last_scan_at, scan_expires_at, avatar_path, scan_video_path, extra_photo_paths, active_mode, score_visibility, peoples_score, peoples_vote_count, initial_self_score, after_dark_enabled, after_dark_alias, after_dark_headline, after_dark_photo_path, after_dark_score, after_dark_vote_count, after_dark_linked, public_feed_opt_in, public_score, public_vote_count, created_at, updated_at";
+  "id, display_name, gender, birth_year, city, region, lat, lng, bio, height_cm, weight_lbs, latest_score, percentile, admission_status, scan_verified, last_scan_at, scan_expires_at, avatar_path, scan_video_path, extra_photo_paths, active_mode, score_visibility, peoples_score, peoples_vote_count, post_call_score, post_call_vote_count, initial_self_score, after_dark_enabled, after_dark_alias, after_dark_headline, after_dark_photo_path, after_dark_score, after_dark_vote_count, after_dark_linked, public_feed_opt_in, public_score, public_vote_count, created_at, updated_at";
+
+export const MATCH_COLUMNS =
+  "id, user_a, user_b, mode, score_delta, status, created_at, video_call_deadline_at, video_call_completed_at";
