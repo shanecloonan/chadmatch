@@ -54,7 +54,6 @@ export default async function HomePage() {
           <img className="logo" src="/x10-logo.jpg" alt={t("meta.logoAlt")} width={1408} height={1408} />
         </h1>
         <p className="tagline"><Copy k="home.hero.tagline" /></p>
-        <p className="hero-quote"><Copy k="home.hero.quote" /></p>
         <EnterApp />
         <div className="stage">
           <p className="stage-label" id="hero-modes"><i aria-hidden="true" /> <Copy k="home.hero.modes.kicker" /></p>
@@ -245,6 +244,12 @@ export default async function HomePage() {
               <p><Copy k="home.safety.storage.body" /></p>
             </article>
           </div>
+        </div>
+      </section>
+
+      <section className="quote-callout" aria-labelledby="quote-callout">
+        <div className="wrap">
+          <p id="quote-callout" className="hero-quote"><Copy k="home.hero.quote" /></p>
         </div>
       </section>
 

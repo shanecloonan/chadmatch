@@ -236,13 +236,18 @@ video::-webkit-media-controls-play-button {
   letter-spacing: -0.03em;
   white-space: nowrap;
 }
+.landing .quote-callout {
+  padding: 64px 0 52px;
+  text-align: center;
+  background: white;
+}
 .landing .hero-quote {
-  margin: 12px 0 0;
-  max-width: 28rem;
+  margin: 0 auto;
+  max-width: 28ch;
   font-family: var(--font-serif);
-  font-size: clamp(13px, 2.2vw, 18px);
-  line-height: 1.3;
-  letter-spacing: -0.02em;
+  font-size: clamp(26px, 3.6vw, 40px);
+  line-height: 1.15;
+  letter-spacing: -0.03em;
   color: #c2185b;
 }
 .landing .cta-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 28px; }
@@ -504,6 +509,7 @@ video::-webkit-media-controls-play-button {
 }
 @media (max-width: 700px) {
   .landing .hero { padding: 24px 16px 44px; }
+  .landing .quote-callout { padding: 44px 0 36px; }
   .landing .home-nav { padding: 10px 0; }
   .landing .cta-start { justify-content: center; }
   .landing .cta-start .cta { width: 100%; }

@@ -43,7 +43,7 @@ export const SITE_COPY_CATALOG = [
   entry("meta.logoAlt", "Homepage", "Logo alt text", "Rating Match"),
 
   entry("home.hero.tagline", "Homepage", "Hero tagline", "Looksmatched Dating."),
-  entry("home.hero.quote", "Homepage", "Hero quote line", "Like Tinder, Omegle, and BeReal had a baby."),
+  entry("home.hero.quote", "Homepage", "Homepage quote line", "Like Tinder, Omegle, and BeReal had a baby."),
   entry("home.nav.feed", "Homepage", "Homepage public feed link", "Public Feed"),
   entry("home.nav.globe", "Homepage", "Homepage Globe link", "Globe"),
   entry("home.nav.menu", "Homepage", "Homepage menu button", "Menu"),
