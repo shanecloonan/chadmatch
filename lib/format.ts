@@ -1,5 +1,5 @@
 import { catalogDefault, defaultCopy, type CopyFn, type SiteCopyKey } from "@/lib/site-copy";
-import type { AuditCounts, DiscoverProfile } from "@/lib/types";
+import type { DiscoverProfile } from "@/lib/types";
 
 export function num(value: number | string | null | undefined): number | null {
   if (value == null || value === "") return null;
@@ -38,21 +38,6 @@ export function formatStature(cm: number | null | undefined, lbs: number | null 
   const weight = lbs ? t("shared.pounds", { n: lbs }) : null;
   if (height && weight) return t("shared.statureBoth", { height, weight });
   return height || weight || "";
-}
-
-function traitPhrase(t: CopyFn, labelKey: SiteCopyKey, accurate: number, low: number, high: number, lowKey: SiteCopyKey, highKey: SiteCopyKey, total: number) {
-  const label = t(labelKey);
-  if (low > accurate && low >= high) return t("shared.audit.line", { label, detail: t(lowKey) });
-  if (high > accurate && high > low) return t("shared.audit.line", { label, detail: t(highKey) });
-  return t("shared.audit.accurate", { label, percent: Math.round((accurate / Math.max(total, 1)) * 100) });
-}
-
-export function auditSummary(audit: AuditCounts, t: CopyFn = defaultCopy) {
-  const total = audit.audit_total ?? 0;
-  if (total <= 0) return null;
-  const height = traitPhrase(t, "shared.audit.height", audit.height_accurate ?? 0, audit.height_shorter ?? 0, audit.height_taller ?? 0, "shared.audit.shorter", "shared.audit.taller", total);
-  const weight = traitPhrase(t, "shared.audit.weight", audit.weight_accurate ?? 0, audit.weight_lighter ?? 0, audit.weight_heavier ?? 0, "shared.audit.lighter", "shared.audit.heavier", total);
-  return t("shared.audit.summary", { height, weight, total, checks: t(total === 1 ? "shared.audit.check" : "shared.audit.checks") });
 }
 
 export function formatPlace(city?: string | null, region?: string | null) {
@@ -162,9 +147,3 @@ export function personAgeLine(person: Pick<DiscoverProfile, "birth_year" | "city
   return [ageFromYear(person.birth_year), distanceLabel(person.distance_miles, person.city, person.region, t)].filter(Boolean).join(" · ");
 }
 
-export function auditUnlock(createdAt: string, t: CopyFn = defaultCopy) {
-  const remaining = new Date(createdAt).getTime() + 7 * 86_400_000 - Date.now();
-  if (remaining <= 0) return { open: true, label: t("matches.audit.open") };
-  const days = Math.max(1, Math.ceil(remaining / 86_400_000));
-  return { open: false, label: t(days === 1 ? "matches.audit.unlockOne" : "matches.audit.unlockMany", { days }) };
-}

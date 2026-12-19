@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { LiveVideoPlayer } from "@/components/live-video";
 import { Portrait } from "@/components/portrait";
+import { ThreeRatings } from "@/components/scores";
 import { Button, Empty, Notice } from "@/components/ui";
 import { Copy, Resolved, Shown, useCopyText } from "@/components/copy";
 import { ageFromYear, formatScore } from "@/lib/format";
@@ -29,8 +30,6 @@ function FeedCard({
   const [error, setError] = useState<string | null>(null);
   const voted = person.already_voted;
   const age = ageFromYear(person.birth_year);
-  const score = formatScore(person.public_score);
-
   useEffect(() => {
     setValue(person.my_score ?? 7);
     setError(null);
@@ -93,10 +92,16 @@ function FeedCard({
             {placeLine(person) ? <> · <Resolved>{placeLine(person)}</Resolved></> : null}
           </p>
         </div>
-        <p className="font-serif text-4xl leading-none">
-          {score ?? "—"}
-          <span className="ml-2 font-sans text-base text-muted"><Copy k="feed.card.publicScore" vars={{ count: person.public_vote_count }} /></span>
-        </p>
+        <ThreeRatings
+          membersScore={person.peoples_score}
+          membersCount={person.peoples_vote_count}
+          publicScore={person.public_score}
+          publicCount={person.public_vote_count}
+          publicOptIn
+          postCallScore={person.post_call_score}
+          postCallCount={person.post_call_vote_count}
+          visibility={person.score_visibility}
+        />
         {person.bio ? <p className="text-sm leading-relaxed text-body">{person.bio}</p> : null}
         {voted ? (
           <p className="rounded-2xl bg-blush px-3 py-3 text-sm font-semibold">

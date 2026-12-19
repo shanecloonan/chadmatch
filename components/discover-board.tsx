@@ -8,12 +8,11 @@ import { BAND_COPY, distanceBand, formatScore, groupByDistance, milesToKm, perso
 import { normalizeDiscover } from "@/lib/profile";
 import { hardNavigate } from "@/lib/navigate";
 import { clampRating } from "@/lib/watch-gate";
-import type { DiscoverProfile, DiscoverTab, MatchRow } from "@/lib/types";
+import { MATCH_COLUMNS, type DiscoverProfile, type DiscoverTab, type MatchRow } from "@/lib/types";
 import { AfterDarkPill } from "@/components/after-dark-preview";
 import { Logo } from "@/components/logo";
 import { PhotoStack } from "@/components/photo-stack";
-import { PublicFeedBadge } from "@/components/public-feed-badge";
-import { BodyStats, ScoreRow, VerifiedBadge } from "@/components/scores";
+import { BodyStats, ScoreRow, ThreeRatings, VerifiedBadge } from "@/components/scores";
 import { attachPublicFeedBadges } from "@/lib/public-feed-client";
 import { RateControl } from "@/components/rate-control";
 import { Button, Empty, Notice } from "@/components/ui";
@@ -141,7 +140,7 @@ export function DiscoverBoard() {
       });
       if (swipeError) setError(report(swipeError));
       else if (direction === "like") {
-        const { data: matches, error: matchError } = await supabase.from("cm_matches").select("id, user_a, user_b, mode, score_delta, status, created_at").eq("status", "active");
+        const { data: matches, error: matchError } = await supabase.from("cm_matches").select(MATCH_COLUMNS).eq("status", "active");
         if (matchError) setError(report(matchError));
         else {
           const matched = ((matches ?? []) as MatchRow[]).find((item) => item.user_a === person.id || item.user_b === person.id);
@@ -301,15 +300,24 @@ export function DiscoverBoard() {
                 <p className="text-xs font-bold uppercase tracking-wider"><Copy k={BAND_COPY[distanceBand(card.distance_miles)]} /></p>
                 <h2 className="font-serif text-4xl">{card.display_name} {card.birth_year ? new Date().getFullYear() - card.birth_year : ""}</h2>
                 <p className="text-sm text-white/85"><Resolved>{personAgeLine(card, t)}</Resolved></p>
-                <BodyStats height={card.height_cm} weight={card.weight_lbs} audit={card} light />
+                <BodyStats height={card.height_cm} weight={card.weight_lbs} light />
+                <ThreeRatings
+                  membersScore={card.peoples_score}
+                  membersCount={card.peoples_vote_count}
+                  publicScore={card.public_score ?? null}
+                  publicCount={card.public_vote_count ?? 0}
+                  publicOptIn={card.public_feed_opt_in}
+                  postCallScore={card.post_call_score}
+                  postCallCount={card.post_call_vote_count}
+                  visibility={card.score_visibility}
+                  light
+                />
                 <ScoreRow peoples={card.peoples_score} votes={card.peoples_vote_count} visibility={card.score_visibility} yes={card.yes_count} no={card.no_count} light />
-                <PublicFeedBadge optedIn={card.public_feed_opt_in} score={card.public_score} votes={card.public_vote_count} light />
               </div>
             </div>
             <div className="space-y-3 p-4">
               <div className="flex flex-wrap gap-2">
                 <VerifiedBadge />
-                <PublicFeedBadge optedIn={card.public_feed_opt_in} score={card.public_score} votes={card.public_vote_count} />
               </div>
               {card.bio ? <p className="text-sm leading-relaxed text-body">{card.bio}</p> : null}
               <RateControl
@@ -345,11 +353,20 @@ export function DiscoverBoard() {
                       <AfterDarkPill person={person} />
                     </div>
                     <p className="text-sm text-muted"><Resolved>{personAgeLine(person, t)}</Resolved></p>
-                    <BodyStats height={person.height_cm} weight={person.weight_lbs} audit={person} />
+                    <BodyStats height={person.height_cm} weight={person.weight_lbs} />
+                    <ThreeRatings
+                      membersScore={person.peoples_score}
+                      membersCount={person.peoples_vote_count}
+                      publicScore={person.public_score ?? null}
+                      publicCount={person.public_vote_count ?? 0}
+                      publicOptIn={person.public_feed_opt_in}
+                      postCallScore={person.post_call_score}
+                      postCallCount={person.post_call_vote_count}
+                      visibility={person.score_visibility}
+                    />
                     <ScoreRow peoples={person.peoples_score} votes={person.peoples_vote_count} visibility={person.score_visibility} yes={person.yes_count} no={person.no_count} />
                     <div className="flex flex-wrap gap-2">
                       <VerifiedBadge />
-                      <PublicFeedBadge optedIn={person.public_feed_opt_in} score={person.public_score} votes={person.public_vote_count} />
                     </div>
                 </div>
                 {person.bio ? <p className="text-sm leading-relaxed text-body">{person.bio}</p> : null}

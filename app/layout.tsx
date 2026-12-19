@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Instrument_Serif, Plus_Jakarta_Sans } from "next/font/google";
 import { AuthProvider } from "@/components/auth-provider";
+import { RatingGate } from "@/components/rating-gate";
 import { SiteCopyProvider } from "@/components/SiteCopyProvider";
 import { getServerSiteCopy } from "@/lib/site-copy-server";
 import "./globals.css";
@@ -55,7 +56,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang="en">
       <body className={`${sans.variable} ${serif.variable} ${sans.className}`}>
         <SiteCopyProvider initialOverrides={copy.overrides} initialReplacements={copy.replacements}>
-          <AuthProvider>{children}</AuthProvider>
+          <AuthProvider>
+            <RatingGate>{children}</RatingGate>
+          </AuthProvider>
         </SiteCopyProvider>
       </body>
     </html>

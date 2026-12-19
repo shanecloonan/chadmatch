@@ -22,6 +22,11 @@ export type PublicFeedRow = {
   public_vote_count: number | string | null;
   already_voted: boolean | null;
   my_score: number | string | null;
+  score_visibility?: string | null;
+  peoples_score?: number | string | null;
+  peoples_vote_count?: number | string | null;
+  post_call_score?: number | string | null;
+  post_call_vote_count?: number | string | null;
 };
 
 export type PublicFeedProfile = {
@@ -38,6 +43,11 @@ export type PublicFeedProfile = {
   public_vote_count: number;
   already_voted: boolean;
   my_score: number | null;
+  score_visibility: "public" | "private" | null;
+  peoples_score: number | null;
+  peoples_vote_count: number;
+  post_call_score: number | null;
+  post_call_vote_count: number;
 };
 
 export type PublicFeedBadge = {
@@ -93,6 +103,11 @@ export function normalizePublicFeedRow(row: PublicFeedRow, media: { video_url: s
     public_vote_count: Number(row.public_vote_count ?? 0),
     already_voted: Boolean(row.already_voted),
     my_score: num(row.my_score),
+    score_visibility: row.score_visibility === "private" ? "private" : row.score_visibility === "public" ? "public" : null,
+    peoples_score: num(row.peoples_score),
+    peoples_vote_count: Number(row.peoples_vote_count ?? 0),
+    post_call_score: num(row.post_call_score),
+    post_call_vote_count: Number(row.post_call_vote_count ?? 0),
   };
 }
 

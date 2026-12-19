@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { createBrowserSupabase, isSupabaseConfigured } from "@/lib/supabase";
 import { destination, isAdmitted, normalizeProfile, profileComplete } from "@/lib/profile";
 import { hardNavigate } from "@/lib/navigate";
-import { PROFILE_COLUMNS, type Profile } from "@/lib/types";
+import { PROFILE_COLUMNS, type PendingCallRating, type Profile } from "@/lib/types";
 import { Loader } from "@/components/ui";
 import { useSiteCopy } from "@/components/SiteCopyProvider";
 
@@ -16,6 +16,7 @@ type AuthValue = {
   email: string | null;
   profile: Profile | null;
   matchCount: number;
+  pendingRating: PendingCallRating | null;
   refresh: () => Promise<Profile | null>;
   signOut: () => Promise<void>;
 };
@@ -28,6 +29,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [email, setEmail] = useState<string | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [matchCount, setMatchCount] = useState(0);
+  const [pendingRating, setPendingRating] = useState<PendingCallRating | null>(null);
   const pathname = usePathname();
   const pathnameRef = useRef(pathname);
   pathnameRef.current = pathname;
@@ -44,6 +46,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setEmail(null);
       setProfile(null);
       setMatchCount(0);
+      setPendingRating(null);
       return null;
     }
     setUserId(user.id);
@@ -52,8 +55,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (profileError) throw profileError;
     const next = data ? normalizeProfile(data as Profile) : null;
     setProfile(next);
-    const { count } = await supabase.from("cm_matches").select("id", { count: "exact", head: true }).eq("status", "active");
+    await supabase.rpc("cm_expire_stale_matches").then(() => undefined, () => undefined);
+    const [{ count }, pendingResult] = await Promise.all([
+      supabase.from("cm_matches").select("id", { count: "exact", head: true }).eq("status", "active"),
+      supabase.rpc("cm_get_pending_call_rating"),
+    ]);
     setMatchCount(count ?? 0);
+    const pendingRow = (Array.isArray(pendingResult.data) ? pendingResult.data[0] : pendingResult.data) as PendingCallRating | null;
+    setPendingRating(pendingRow?.call_id ? pendingRow : null);
     return next;
   }, []);
 
@@ -112,11 +121,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setEmail(null);
     setProfile(null);
     setMatchCount(0);
+    setPendingRating(null);
   }, []);
 
   const value = useMemo(
-    () => ({ ready, configured, userId, email, profile, matchCount, refresh, signOut }),
-    [ready, configured, userId, email, profile, matchCount, refresh, signOut],
+    () => ({ ready, configured, userId, email, profile, matchCount, pendingRating, refresh, signOut }),
+    [ready, configured, userId, email, profile, matchCount, pendingRating, refresh, signOut],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

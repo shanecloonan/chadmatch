@@ -7,7 +7,7 @@ import { AppShell } from "@/components/app-shell";
 import { LiveVideoPlayer } from "@/components/live-video";
 import { Portrait } from "@/components/portrait";
 import { BellCurve } from "@/components/bell-curve";
-import { ScoreRow, VerifiedBadge } from "@/components/scores";
+import { ScoreRow, ThreeRatings, VerifiedBadge } from "@/components/scores";
 import { LocationButton, StatureFields } from "@/components/profile-fields";
 import { ExtraPhotos } from "@/components/extra-photos";
 import { AfterDarkSettings } from "@/components/after-dark-settings";
@@ -133,7 +133,18 @@ function ProfileScreen() {
             </div>
             <h1 className="font-serif text-4xl">{profile?.display_name}</h1>
             <p className="text-sm capitalize text-muted"><Resolved>{genderLabel(profile?.gender, t)}</Resolved> · <Copy k="profile.poolLine" vars={{ pool: t(profile?.score_visibility === "private" ? "profile.pool.private" : "profile.pool.public") }} /> · {email}</p>
-            <p className="font-serif text-5xl leading-none">{formatScore(profile?.peoples_score) ?? "—"}<span className="ml-2 font-sans text-lg text-muted"><Copy k="profile.scoreSuffix" /></span></p>
+            <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted"><Copy k="profile.ratings" /></p>
+            <ThreeRatings
+              mine
+              membersScore={profile?.peoples_score ?? null}
+              membersCount={profile?.peoples_vote_count ?? 0}
+              publicScore={profile?.public_score ?? null}
+              publicCount={profile?.public_vote_count ?? 0}
+              publicOptIn={profile?.public_feed_opt_in}
+              postCallScore={profile?.post_call_score ?? null}
+              postCallCount={profile?.post_call_vote_count ?? 0}
+              visibility={profile?.score_visibility ?? "public"}
+            />
             <ScoreRow mine peoples={profile?.peoples_score ?? null} votes={profile?.peoples_vote_count ?? 0} visibility={profile?.score_visibility ?? "public"} yes={swipeCounts?.yes_count ?? null} no={swipeCounts?.no_count ?? null} />
             {profile?.initial_self_score != null ? <p className="text-xs text-muted"><Copy k="profile.starting" vars={{ score: formatScore(profile.initial_self_score) ?? "" }} /></p> : null}
             {profile?.score_visibility === "private" ? <p className="text-xs text-muted"><Copy k="profile.privateNote" /></p> : null}

@@ -26,9 +26,19 @@ Browser geolocation is offset by a random 0.6–1.4 miles before `lat`/`lng` is 
 
 Classic Swipe writes `cm_swipes` after the member watches the live face video and casts a People's Rating. A mutual like creates a match. Random Match calls `cm_random_match`. Globe at `/globe` is a separate 1-on-1 world chat. Chat is realtime on `cm_messages` and `cm_message_reactions`, with hearts, replies, and photos in `cm-chat-media`. The Lounge is the same pattern on `cm_lounge_messages` and `cm_lounge_reactions`.
 
-## Reality audit
+## Three ratings
 
-Height (stored as centimeters) and weight (pounds, 70–600) are required. Seven days after a match, `cm_submit_reality_audit` accepts one height check and one weight check. The server enforces the wait, one audit per match, and a cap of about 60% of eligible matches. Totals ride along on discover and related profiles.
+Every profile shows three scores, each with the rating count:
+
+- Members rating: signed-in members rating live video cards. Classic Swipe requires a rating before pass or like. Stored on `peoples_score` / `peoples_vote_count`.
+- Public rating: the open `/rate` feed. Opt-in only. Each device can vote once per opted-in account through `cm_cast_public_rating`, with a unique `(target_id, device_hash)` constraint.
+- Post-call rating: attractiveness out of 10 from the mandatory rating after a match video call. Stored on `post_call_score` / `post_call_vote_count`.
+
+Private-pool Members and Post-call scores stay hidden from other members. Public scores appear only for opted-in profiles.
+
+## 24-hour video call
+
+After two people match, `cm_matches.video_call_deadline_at` is 24 hours out. They complete a video call in that window or `cm_expire_stale_matches` marks the match `expired`. Hanging up a connected call writes `video_call_completed_at` and opens a mandatory post-call rating. `cm_get_pending_call_rating` blocks browsing, matching, and the rest of the app until `cm_submit_match_call_rating` saves attractiveness and whether the live call matched the profile.
 
 ## Public Rating Feed
 
@@ -36,6 +46,6 @@ Height (stored as centimeters) and weight (pounds, 70–600) are required. Seven
 
 ## After Dark
 
-After Dark is a separate, non-explicit casual pool. It is opt-in (`after_dark_enabled`) and uses People's Rating only. Members set an optional alias, headline, and vibe photo at `<user_id>/after-dark/<file>` in the private `cm-scans` bucket. `after_dark_linked` adds an After Dark pill on the normal discover card.
+After Dark is a separate, non-explicit casual pool. It is opt-in (`after_dark_enabled`) and uses the After Dark score in that pool. After a mutual Face Card reveal, the main profile shows the Members, Public, and Post-call ratings. Members set an optional alias, headline, and vibe photo at `<user_id>/after-dark/<file>` in the private `cm-scans` bucket. `after_dark_linked` adds an After Dark pill on the normal discover card.
 
 The deck and ratings come from `cm_get_after_dark_profiles` (`swipe` or `rate`). Swipes go through `cm_after_dark_swipe`. Ratings go through `cm_cast_after_dark_vote` and land on `after_dark_score` / `after_dark_vote_count`. Chat is realtime on `cm_after_dark_messages`. `cm_toggle_after_dark_reveal` opens the main card only after both people reveal. `cm_get_after_dark_matches` fills the revealed main-profile columns only when `both_revealed` is true.
