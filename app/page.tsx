@@ -13,6 +13,35 @@ const VIDEO_STEPS: { index: SiteCopyKey; title: SiteCopyKey; detail: SiteCopyKey
 
 const CLAIMS: SiteCopyKey[] = ["home.claim.1", "home.claim.2", "home.claim.3", "home.claim.4"];
 
+const HERO_MODES: { num: SiteCopyKey; title: SiteCopyKey; line: SiteCopyKey }[] = [
+  { num: "home.hero.mode.1.num", title: "home.hero.mode.1.title", line: "home.hero.mode.1.line" },
+  { num: "home.hero.mode.2.num", title: "home.hero.mode.2.title", line: "home.hero.mode.2.line" },
+  { num: "home.hero.mode.3.num", title: "home.hero.mode.3.title", line: "home.hero.mode.3.line" },
+  { num: "home.hero.mode.4.num", title: "home.hero.mode.4.title", line: "home.hero.mode.4.line" },
+  { num: "home.hero.mode.5.num", title: "home.hero.mode.5.title", line: "home.hero.mode.5.line" },
+  { num: "home.hero.mode.6.num", title: "home.hero.mode.6.title", line: "home.hero.mode.6.line" },
+  { num: "home.hero.mode.7.num", title: "home.hero.mode.7.title", line: "home.hero.mode.7.line" },
+];
+
+const HERO_POINTS: { title: SiteCopyKey; line: SiteCopyKey; lead?: boolean }[] = [
+  { title: "home.hero.point.1.title", line: "home.hero.point.1.line", lead: true },
+  { title: "home.hero.point.2.title", line: "home.hero.point.2.line", lead: true },
+  { title: "home.hero.point.3.title", line: "home.hero.point.3.line", lead: true },
+  { title: "home.hero.point.4.title", line: "home.hero.point.4.line", lead: true },
+  { title: "home.hero.point.5.title", line: "home.hero.point.5.line" },
+  { title: "home.hero.point.6.title", line: "home.hero.point.6.line" },
+  { title: "home.hero.point.7.title", line: "home.hero.point.7.line" },
+  { title: "home.hero.point.8.title", line: "home.hero.point.8.line" },
+];
+
+const MATCH_MODES: { kicker: SiteCopyKey; title: SiteCopyKey; body: SiteCopyKey }[] = [
+  { kicker: "home.mode.1.kicker", title: "home.mode.1.title", body: "home.mode.1.body" },
+  { kicker: "home.mode.2.kicker", title: "home.mode.2.title", body: "home.mode.2.body" },
+  { kicker: "home.mode.3.kicker", title: "home.mode.3.title", body: "home.mode.3.body" },
+  { kicker: "home.mode.4.kicker", title: "home.mode.4.title", body: "home.mode.4.body" },
+  { kicker: "home.mode.5.kicker", title: "home.mode.5.title", body: "home.mode.5.body" },
+];
+
 export default async function HomePage() {
   const year = new Date().getFullYear();
   const { t } = await getServerSiteCopy();
@@ -24,12 +53,29 @@ export default async function HomePage() {
         </h1>
         <p className="tagline"><Copy k="home.hero.tagline" /></p>
         <EnterApp />
-        <ul className="strip">
-          <li><strong><Copy k="home.strip.video.title" /></strong><span><Copy k="home.strip.video.body" /></span></li>
-          <li><strong><Copy k="home.strip.card.title" /></strong><span><Copy k="home.strip.card.body" /></span></li>
-          <li><strong><Copy k="home.strip.rated.title" /></strong><span><Copy k="home.strip.rated.body" /></span></li>
-          <li><strong><Copy k="home.strip.dark.title" /></strong><span><Copy k="home.strip.dark.body" /></span></li>
-        </ul>
+        <div className="stage">
+          <p className="stage-label" id="hero-modes"><i aria-hidden="true" /> <Copy k="home.hero.modes.kicker" /></p>
+          <ul className="mode-rail" aria-labelledby="hero-modes">
+            {HERO_MODES.map((mode) => (
+              <li key={mode.title}>
+                <span className="num"><Copy k={mode.num} /></span>
+                <strong><Copy k={mode.title} /></strong>
+                <span><Copy k={mode.line} /></span>
+              </li>
+            ))}
+          </ul>
+          <div className="bento-wrap">
+            <p className="stage-label" id="hero-points"><i aria-hidden="true" /> <Copy k="home.hero.points.kicker" /></p>
+            <ul className="bento" aria-labelledby="hero-points">
+              {HERO_POINTS.map((point) => (
+                <li key={point.title} className={point.lead ? "lead" : undefined}>
+                  <strong><Copy k={point.title} /></strong>
+                  <span><Copy k={point.line} /></span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
       </header>
 
       <section className="band band-blush" aria-labelledby="scan-title">
@@ -90,36 +136,13 @@ export default async function HomePage() {
           <p className="kicker"><i /> <Copy k="home.modes.kicker" /></p>
           <h2 id="modes-title"><Copy k="home.modes.title" /></h2>
           <div className="modes">
-            <article className="mode">
-              <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted"><Copy k="home.mode.1.kicker" /></p>
-              <h3><Copy k="home.mode.1.title" /></h3>
-              <p><Copy k="home.mode.1.body" /></p>
-            </article>
-            <article className="mode">
-              <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted"><Copy k="home.mode.2.kicker" /></p>
-              <h3><Copy k="home.mode.2.title" /></h3>
-              <p><Copy k="home.mode.2.body" /></p>
-            </article>
-            <article className="mode">
-              <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted"><Copy k="home.mode.3.kicker" /></p>
-              <h3><Copy k="home.mode.3.title" /></h3>
-              <p><Copy k="home.mode.3.body" /></p>
-            </article>
-            <article className="mode">
-              <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted"><Copy k="home.mode.4.kicker" /></p>
-              <h3><Copy k="home.mode.4.title" /></h3>
-              <p><Copy k="home.mode.4.body" /></p>
-            </article>
-            <article className="mode">
-              <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted"><Copy k="home.mode.5.kicker" /></p>
-              <h3><Copy k="home.mode.5.title" /></h3>
-              <p><Copy k="home.mode.5.body" /></p>
-            </article>
-            <article className="mode">
-              <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted"><Copy k="home.mode.6.kicker" /></p>
-              <h3><Copy k="home.mode.6.title" /></h3>
-              <p><Copy k="home.mode.6.body" /></p>
-            </article>
+            {MATCH_MODES.map((mode) => (
+              <article key={mode.title} className="mode">
+                <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted"><Copy k={mode.kicker} /></p>
+                <h3><Copy k={mode.title} /></h3>
+                <p><Copy k={mode.body} /></p>
+              </article>
+            ))}
           </div>
         </div>
       </section>
