@@ -11,7 +11,9 @@ import { clampRating } from "@/lib/watch-gate";
 import type { DiscoverProfile, DiscoverTab, MatchRow } from "@/lib/types";
 import { AfterDarkPill } from "@/components/after-dark-preview";
 import { PhotoStack } from "@/components/photo-stack";
+import { PublicFeedBadge } from "@/components/public-feed-badge";
 import { BodyStats, ScoreRow, VerifiedBadge } from "@/components/scores";
+import { attachPublicFeedBadges } from "@/lib/public-feed-client";
 import { RateControl } from "@/components/rate-control";
 import { Button, Empty, Notice } from "@/components/ui";
 import { Copy, Resolved, Shown, useCopyText } from "@/components/copy";
@@ -59,7 +61,8 @@ export function DiscoverBoard() {
         p_max_miles: radius,
       });
       if (rpcError) setError(report(rpcError));
-      setPeople(((data ?? []) as DiscoverProfile[]).map(normalizeDiscover));
+      const rows = ((data ?? []) as DiscoverProfile[]).map(normalizeDiscover);
+      setPeople(await attachPublicFeedBadges(rows));
       setDeckIndex(0);
     } catch (cause) {
       setError(report(cause));
@@ -299,10 +302,14 @@ export function DiscoverBoard() {
                 <p className="text-sm text-white/85"><Resolved>{personAgeLine(card, t)}</Resolved></p>
                 <BodyStats height={card.height_cm} weight={card.weight_lbs} audit={card} light />
                 <ScoreRow peoples={card.peoples_score} votes={card.peoples_vote_count} visibility={card.score_visibility} yes={card.yes_count} no={card.no_count} light />
+                <PublicFeedBadge optedIn={card.public_feed_opt_in} score={card.public_score} votes={card.public_vote_count} light />
               </div>
             </div>
             <div className="space-y-3 p-4">
-              <VerifiedBadge />
+              <div className="flex flex-wrap gap-2">
+                <VerifiedBadge />
+                <PublicFeedBadge optedIn={card.public_feed_opt_in} score={card.public_score} votes={card.public_vote_count} />
+              </div>
               {card.bio ? <p className="text-sm leading-relaxed text-body">{card.bio}</p> : null}
               <RateControl
                 targetId={card.id}
@@ -339,7 +346,10 @@ export function DiscoverBoard() {
                     <p className="text-sm text-muted"><Resolved>{personAgeLine(person, t)}</Resolved></p>
                     <BodyStats height={person.height_cm} weight={person.weight_lbs} audit={person} />
                     <ScoreRow peoples={person.peoples_score} votes={person.peoples_vote_count} visibility={person.score_visibility} yes={person.yes_count} no={person.no_count} />
-                    <VerifiedBadge />
+                    <div className="flex flex-wrap gap-2">
+                      <VerifiedBadge />
+                      <PublicFeedBadge optedIn={person.public_feed_opt_in} score={person.public_score} votes={person.public_vote_count} />
+                    </div>
                 </div>
                 {person.bio ? <p className="text-sm leading-relaxed text-body">{person.bio}</p> : null}
                 {tab === "rate" ? <RateControl targetId={person.id} initial={person.my_vote} onRated={(result) => setPeople((rows) => rows.map((row) => row.id === person.id ? { ...row, ...result } : row))} /> : null}

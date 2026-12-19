@@ -1,6 +1,7 @@
 import { HomeExampleScore } from "@/components/bell-curve";
 import { Copy } from "@/components/copy";
 import { EnterApp } from "@/components/enter-app";
+import { SiteMap } from "@/components/site-map";
 import { getServerSiteCopy } from "@/lib/site-copy-server";
 import type { SiteCopyKey } from "@/lib/site-copy";
 
@@ -20,6 +21,7 @@ const HERO_MODES: { num: SiteCopyKey; title: SiteCopyKey; line: SiteCopyKey }[] 
   { num: "home.hero.mode.4.num", title: "home.hero.mode.4.title", line: "home.hero.mode.4.line" },
   { num: "home.hero.mode.5.num", title: "home.hero.mode.5.title", line: "home.hero.mode.5.line" },
   { num: "home.hero.mode.6.num", title: "home.hero.mode.6.title", line: "home.hero.mode.6.line" },
+  { num: "home.hero.mode.7.num", title: "home.hero.mode.7.title", line: "home.hero.mode.7.line" },
 ];
 
 const HERO_POINTS: { title: SiteCopyKey; line: SiteCopyKey; lead?: boolean }[] = [
@@ -45,11 +47,23 @@ export default async function HomePage() {
   const { t } = await getServerSiteCopy();
   return (
     <div className="landing">
+      <nav className="home-nav wrap" aria-label={t("nav.aria")}>
+        <a href="/" className="home-nav-brand">
+          <img src="/x10-logo.jpg" alt={t("meta.logoAlt")} width={36} height={36} />
+          <Copy k="nav.brand" />
+        </a>
+        <div className="home-nav-links">
+          <a href="/rate"><Copy k="home.nav.feed" /></a>
+          <a href="/globe"><Copy k="home.nav.globe" /></a>
+          <a href="/auth?mode=signin"><Copy k="nav.signIn" /></a>
+        </div>
+      </nav>
       <header className="hero">
         <h1>
           <img className="logo" src="/x10-logo.jpg" alt={t("meta.logoAlt")} width={1408} height={1408} />
         </h1>
         <p className="tagline"><Copy k="home.hero.tagline" /></p>
+        <p className="hero-quote"><Copy k="home.hero.quote" /></p>
         <EnterApp />
         <div className="stage">
           <p className="stage-label" id="hero-modes"><i aria-hidden="true" /> <Copy k="home.hero.modes.kicker" /></p>
@@ -75,6 +89,19 @@ export default async function HomePage() {
           </div>
         </div>
       </header>
+
+      <SiteMap />
+
+      <section className="band" aria-labelledby="feed-title">
+        <div className="wrap">
+          <p className="kicker"><i /> <Copy k="home.feed.kicker" /></p>
+          <h2 id="feed-title"><Copy k="home.feed.title" /></h2>
+          <p className="lede"><Copy k="home.feed.lede" /></p>
+          <div className="cta-row">
+            <a className="btn btn-primary cta" href="/rate"><Copy k="home.feed.cta" /></a>
+          </div>
+        </div>
+      </section>
 
       <section className="band band-blush" aria-labelledby="scan-title">
         <div className="wrap">
@@ -245,6 +272,13 @@ export default async function HomePage() {
         <p className="font-semibold"><Copy k="home.footer.brand" /></p>
         <p className="muted"><Copy k="home.footer.rights" vars={{ year }} /></p>
       </footer>
+      <section className="wrap disclosures" aria-labelledby="disclosures-title">
+        <h2 id="disclosures-title"><Copy k="home.disclosures.title" /></h2>
+        <p><Copy k="home.disclosures.independent" /></p>
+        <p><Copy k="home.disclosures.affiliation" /></p>
+        <p><Copy k="home.disclosures.liability" /></p>
+        <p><Copy k="home.disclosures.age" /></p>
+      </section>
     </div>
   );
 }

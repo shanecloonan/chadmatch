@@ -30,6 +30,10 @@ Classic Swipe writes `cm_swipes` after the member watches the live face video an
 
 Height (stored as centimeters) and weight (pounds, 70–600) are required. Seven days after a match, `cm_submit_reality_audit` accepts one height check and one weight check. The server enforces the wait, one audit per match, and a cap of about 60% of eligible matches. Totals ride along on discover and related profiles.
 
+## Public Rating Feed
+
+`/rate` is open without an account. Members opt in with `cm_set_public_feed_opt_in`. The feed lists opted-in Face Cards through `cm_public_feed_profiles`. `/api/public-feed` and `/api/public-feed/vote` issue an HttpOnly `rm_pub_dev` cookie, hash it, and pass that device hash so each device can vote once per person. Public votes land on `public_score` / `public_vote_count` and never change `peoples_score`. Signed media URLs are created server-side for opted-in live videos and posters only.
+
 ## After Dark
 
 After Dark is a separate, non-explicit casual pool. It is opt-in (`after_dark_enabled`) and uses People's Rating only. Members set an optional alias, headline, and vibe photo at `<user_id>/after-dark/<file>` in the private `cm-scans` bucket. `after_dark_linked` adds an After Dark pill on the normal discover card.
