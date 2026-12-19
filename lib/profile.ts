@@ -22,6 +22,9 @@ export function normalizeProfile(row: Profile): Profile {
     after_dark_photo_path: row.after_dark_photo_path || null,
     after_dark_score: num(row.after_dark_score),
     after_dark_vote_count: Number(row.after_dark_vote_count ?? 0),
+    public_feed_opt_in: Boolean(row.public_feed_opt_in),
+    public_score: num(row.public_score),
+    public_vote_count: Number(row.public_vote_count ?? 0),
   };
 }
 
@@ -53,6 +56,9 @@ export function normalizeDiscover(row: DiscoverProfile): DiscoverProfile {
     after_dark_vote_count: row.after_dark_vote_count == null ? null : Number(row.after_dark_vote_count),
     yes_count: num(row.yes_count),
     no_count: num(row.no_count),
+    public_feed_opt_in: Boolean(row.public_feed_opt_in),
+    public_score: num(row.public_score),
+    public_vote_count: row.public_vote_count == null ? null : Number(row.public_vote_count),
   };
 }
 

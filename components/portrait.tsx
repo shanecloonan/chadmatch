@@ -21,6 +21,10 @@ export function Portrait({
       setUrl(null);
       return;
     }
+    if (path.startsWith("/") || path.startsWith("https://") || path.startsWith("http://") || path.startsWith("blob:")) {
+      setUrl(path);
+      return;
+    }
     void signedUrl(bucket, path).then((next) => {
       if (!cancel) setUrl(next);
     });

@@ -108,14 +108,40 @@ video::-webkit-media-controls-play-button {
 
 .landing { color: var(--color-ink); background: white; }
 .landing .wrap { width: min(1120px, calc(100% - 40px)); margin: 0 auto; }
+.landing .home-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 0 0;
+}
+.landing .home-nav-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: inherit;
+  text-decoration: none;
+  font-weight: 700;
+}
+.landing .home-nav-brand img { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; }
+.landing .home-nav-links { display: flex; flex-wrap: wrap; gap: 8px; }
+.landing .home-nav-links a {
+  border-radius: 999px;
+  background: #fff5f8;
+  padding: 8px 12px;
+  color: inherit;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 700;
+}
 .landing .hero {
-  min-height: 100dvh;
+  min-height: calc(100dvh - 64px);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: safe center;
   text-align: center;
-  padding: 48px 20px 56px;
+  padding: 36px 20px 56px;
 }
 .landing .hero img.logo { width: min(44vw, 200px); height: auto; }
 .landing .tagline {
@@ -125,6 +151,15 @@ video::-webkit-media-controls-play-button {
   line-height: 1;
   letter-spacing: -0.03em;
   white-space: nowrap;
+}
+.landing .hero-quote {
+  margin: 14px 0 0;
+  max-width: 28rem;
+  font-family: var(--font-serif);
+  font-size: clamp(20px, 3.4vw, 28px);
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+  color: #c2185b;
 }
 .landing .cta-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 28px; }
 .landing .cta { text-decoration: none; min-width: 168px; }
@@ -154,8 +189,93 @@ video::-webkit-media-controls-play-button {
 .landing .claims li::before { content: ""; position: absolute; left: 0; top: 1.15em; width: 6px; height: 6px; border-radius: 50%; background: #ff2d78; }
 .landing .weights { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 18px; margin-top: 18px; }
 .landing .weights div { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; border-bottom: 1px solid var(--color-line); padding-bottom: 6px; }
-.landing .foot { display: flex; justify-content: space-between; padding: 22px 0 28px; border-top: 1px solid var(--color-line); font-size: 13px; }
+.landing .foot { display: flex; justify-content: space-between; padding: 22px 0 18px; border-top: 1px solid var(--color-line); font-size: 13px; }
 .landing .foot .muted { color: var(--color-muted); }
+.landing .disclosures {
+  padding: 0 0 36px;
+  color: var(--color-muted);
+  font-size: 11px;
+  line-height: 1.55;
+}
+.landing .disclosures h2 {
+  margin: 0 0 8px;
+  max-width: none;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.landing .disclosures p { margin: 0 0 8px; }
+.landing .site-map-board {
+  position: relative;
+  margin-top: 36px;
+  min-height: 760px;
+  overflow: hidden;
+  border-radius: 32px;
+  background:
+    radial-gradient(80% 60% at 50% 0%, rgba(255, 59, 119, 0.28), transparent 52%),
+    #100e11;
+  box-shadow: 0 30px 80px rgba(255, 59, 119, 0.16);
+}
+.landing .site-map-svg { display: block; width: 100%; height: 760px; }
+.landing .site-map-path {
+  fill: none;
+  stroke: url(#map-glow);
+  stroke-width: 0.7;
+  filter: url(#map-soft);
+}
+.landing .site-map-nodes { position: absolute; inset: 0; margin: 0; padding: 0; list-style: none; }
+.landing .site-map-card {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: min(210px, 28%);
+  transform: translate(-50%, -50%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 20px;
+  background: rgba(16, 14, 17, 0.92);
+  padding: 12px 14px 14px;
+  color: white;
+  backdrop-filter: blur(10px);
+}
+.landing .site-map-card-card, .landing .site-map-card-feed {
+  background: linear-gradient(165deg, rgba(255, 59, 119, 0.92), rgba(176, 16, 82, 0.92));
+  border-color: transparent;
+}
+.landing .site-map-kicker {
+  margin: 0;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #ffb3cc;
+}
+.landing .site-map-card strong {
+  display: block;
+  margin-top: 4px;
+  font-family: var(--font-serif);
+  font-size: 22px;
+  font-weight: 400;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+.landing .site-map-card span {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.35;
+  color: rgba(255, 255, 255, 0.78);
+}
+.landing .site-map-legend {
+  display: grid;
+  gap: 8px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+  color: #e7dfe3;
+  font-size: 14px;
+}
 .landing .stage {
   width: min(1040px, 100%);
   margin-top: 36px;
@@ -180,7 +300,7 @@ video::-webkit-media-controls-play-button {
 }
 .landing .mode-rail {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 8px;
 }
 .landing .mode-rail li {
@@ -267,7 +387,7 @@ video::-webkit-media-controls-play-button {
 .after-dark-panel .field span { color: rgba(255, 255, 255, 0.82); }
 .after-dark-panel .field input { color: var(--color-ink); background: white; }
 @media (max-width: 1080px) {
-  .landing .mode-rail { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .landing .mode-rail { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .landing .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 860px) {
@@ -275,8 +395,23 @@ video::-webkit-media-controls-play-button {
   .landing .band { padding: 64px 0; }
   .landing .wrap { width: min(1120px, calc(100% - 32px)); }
 }
+@media (max-width: 860px) {
+  .landing .site-map-board { min-height: 0; padding: 16px; }
+  .landing .site-map-svg { display: none; }
+  .landing .site-map-nodes {
+    position: static;
+    display: grid;
+    gap: 10px;
+  }
+  .landing .site-map-card {
+    position: static;
+    width: auto;
+    transform: none;
+  }
+}
 @media (max-width: 700px) {
   .landing .hero { padding: 28px 16px 40px; }
+  .landing .home-nav { padding-top: 14px; }
   .landing .mode-rail {
     display: flex;
     gap: 8px;

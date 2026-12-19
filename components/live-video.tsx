@@ -24,6 +24,10 @@ export type WatchGateSnapshot = {
   failed: boolean;
 };
 
+function isDirectMedia(path: string) {
+  return path.startsWith("/") || path.startsWith("https://") || path.startsWith("http://") || path.startsWith("blob:");
+}
+
 export function prepareInlineVideo(video: HTMLVideoElement) {
   video.muted = true;
   video.defaultMuted = true;
@@ -138,8 +142,8 @@ export function LiveVideoPlayer({
         failed: false,
       });
     }
-    const localVideo = videoPath.startsWith("/") ? Promise.resolve(videoPath) : signedUrl("cm-scans", videoPath);
-    const localPoster = posterPath?.startsWith("/") ? Promise.resolve(posterPath) : signedUrl("cm-scans", posterPath);
+    const localVideo = isDirectMedia(videoPath) ? Promise.resolve(videoPath) : signedUrl("cm-scans", videoPath);
+    const localPoster = posterPath && isDirectMedia(posterPath) ? Promise.resolve(posterPath) : signedUrl("cm-scans", posterPath);
     void Promise.all([localVideo, localPoster]).then(([video, poster]) => {
       if (cancel) return;
       setVideoUrl(video);

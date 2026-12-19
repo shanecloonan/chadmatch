@@ -11,6 +11,8 @@ import { ScoreRow, VerifiedBadge } from "@/components/scores";
 import { LocationButton, StatureFields } from "@/components/profile-fields";
 import { ExtraPhotos } from "@/components/extra-photos";
 import { AfterDarkSettings } from "@/components/after-dark-settings";
+import { PublicFeedBadge } from "@/components/public-feed-badge";
+import { PublicFeedSettings } from "@/components/public-feed-settings";
 import { LiveVideoLockCard } from "@/components/live-video-lock";
 import { Button, Field, Notice } from "@/components/ui";
 import { Copy, Resolved, Shown, useCopyText } from "@/components/copy";
@@ -125,7 +127,10 @@ function ProfileScreen() {
           </div>
           {profile?.scan_verified ? <ExtraPhotos /> : null}
           <div className="space-y-2 p-4">
-            {profile?.scan_verified ? <VerifiedBadge /> : null}
+            <div className="flex flex-wrap gap-2">
+              {profile?.scan_verified ? <VerifiedBadge /> : null}
+              <PublicFeedBadge optedIn={profile?.public_feed_opt_in} score={profile?.public_score} votes={profile?.public_vote_count} />
+            </div>
             <h1 className="font-serif text-4xl">{profile?.display_name}</h1>
             <p className="text-sm capitalize text-muted"><Resolved>{genderLabel(profile?.gender, t)}</Resolved> · <Copy k="profile.poolLine" vars={{ pool: t(profile?.score_visibility === "private" ? "profile.pool.private" : "profile.pool.public") }} /> · {email}</p>
             <p className="font-serif text-5xl leading-none">{formatScore(profile?.peoples_score) ?? "—"}<span className="ml-2 font-sans text-lg text-muted"><Copy k="profile.scoreSuffix" /></span></p>
@@ -167,6 +172,7 @@ function ProfileScreen() {
         {saved ? <Notice tone="ok"><Copy k="profile.saved" /></Notice> : null}
         <Button type="submit" className="w-full" disabled={busy}>{busy ? <Copy k="nav.saving" /> : <Copy k="profile.save" />}</Button>
       </form>
+        <PublicFeedSettings />
         <AfterDarkSettings />
         <Button type="button" variant="danger" className="w-full" onClick={() => {
           void (async () => {
