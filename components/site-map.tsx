@@ -36,8 +36,8 @@ export function SiteMap() {
             <path d="M50 16 V22" className="site-map-path" />
             <path d="M50 34 V40 H22 V44" className="site-map-path" />
             <path d="M50 34 V40 H78 V44" className="site-map-path" />
+            <path d="M50 40 V68" className="site-map-path" />
             <path d="M22 56 V64 H18 V68" className="site-map-path" />
-            <path d="M50 56 V68" className="site-map-path" />
             <path d="M78 56 V64 H82 V68" className="site-map-path" />
             <path d="M18 80 V86 H82" className="site-map-path" />
             <path d="M50 80 V86" className="site-map-path" />
