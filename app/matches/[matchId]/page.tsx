@@ -7,7 +7,7 @@ import { ChevronLeft, Heart, ImagePlus, Reply, Video } from "lucide-react";
 import { RequireProfile, useAuth } from "@/components/auth-provider";
 import { AppShell } from "@/components/app-shell";
 import { Portrait } from "@/components/portrait";
-import { BodyStats, ThreeRatings, VerifiedBadge } from "@/components/scores";
+import { BodyStats, ProfileRatings, VerifiedBadge } from "@/components/scores";
 import { RateControl } from "@/components/rate-control";
 import { Button, Notice } from "@/components/ui";
 import { Copy, Resolved, Shown, useCopyText } from "@/components/copy";
@@ -233,12 +233,9 @@ function ChatScreen() {
             <VerifiedBadge />
           </div>
           {person ? (
-            <ThreeRatings
+            <ProfileRatings
               membersScore={person.peoples_score}
               membersCount={person.peoples_vote_count}
-              publicScore={person.public_score ?? null}
-              publicCount={person.public_vote_count ?? 0}
-              publicOptIn={person.public_feed_opt_in}
               postCallScore={person.post_call_score}
               postCallCount={person.post_call_vote_count}
               visibility={person.score_visibility}

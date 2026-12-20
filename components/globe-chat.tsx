@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { GlobeSelector } from "@/components/globe-selector";
 import { useGlobeSession } from "@/components/globe-session";
 import { Portrait } from "@/components/portrait";
-import { ThreeRatings, VerifiedBadge } from "@/components/scores";
+import { ProfileRatings, VerifiedBadge } from "@/components/scores";
 import { useAuth } from "@/components/auth-provider";
 import { Button, Loader, Notice } from "@/components/ui";
 import { Copy, Resolved, useCopyText } from "@/components/copy";
@@ -418,12 +418,9 @@ function FaceCardView({ card }: { card: GlobeFaceCard | null }) {
           {card.scan_verified ? <VerifiedBadge /> : null}
         </div>
         <div className="mt-2">
-          <ThreeRatings
+          <ProfileRatings
             membersScore={card.peoples_score}
             membersCount={card.peoples_vote_count}
-            publicScore={card.public_score}
-            publicCount={card.public_vote_count}
-            publicOptIn={card.public_feed_opt_in}
             postCallScore={card.post_call_score}
             postCallCount={card.post_call_vote_count}
             visibility={card.score_visibility}

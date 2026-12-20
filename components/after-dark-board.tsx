@@ -6,7 +6,7 @@ import { useAuth } from "@/components/auth-provider";
 import { AfterDarkSettings } from "@/components/after-dark-settings";
 import { peoplesLine } from "@/components/after-dark-preview";
 import { Portrait } from "@/components/portrait";
-import { ThreeRatings } from "@/components/scores";
+import { ProfileRatings } from "@/components/scores";
 import { Button, Empty, Notice } from "@/components/ui";
 import { Copy, Resolved, Shown, useCopyText } from "@/components/copy";
 import { createBrowserSupabase } from "@/lib/supabase";
@@ -457,12 +457,9 @@ function AfterDarkChat({ match, onBack, onUpdated }: { match: AfterDarkMatch; on
             {match.revealed_peoples_score == null && match.revealed_post_call_score == null ? (
               <p className="text-xs text-muted"><Copy k="dark.hiddenScore" /></p>
             ) : (
-              <ThreeRatings
+              <ProfileRatings
                 membersScore={match.revealed_peoples_score}
                 membersCount={match.revealed_peoples_vote_count}
-                publicScore={match.revealed_public_score}
-                publicCount={match.revealed_public_vote_count}
-                publicOptIn={match.revealed_public_feed_opt_in}
                 postCallScore={match.revealed_post_call_score}
                 postCallCount={match.revealed_post_call_vote_count}
                 visibility="public"

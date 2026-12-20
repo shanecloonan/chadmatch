@@ -40,9 +40,6 @@ export type Profile = {
   after_dark_score: number | null;
   after_dark_vote_count: number;
   after_dark_linked: boolean;
-  public_feed_opt_in: boolean;
-  public_score: number | null;
-  public_vote_count: number;
   created_at: string;
   updated_at: string;
 };
@@ -78,9 +75,6 @@ export type DiscoverProfile = {
   after_dark_vote_count: number | null;
   yes_count: number | null;
   no_count: number | null;
-  public_feed_opt_in?: boolean | null;
-  public_score?: number | null;
-  public_vote_count?: number | null;
 };
 
 export type SwipeCounts = {
@@ -191,9 +185,6 @@ export type AfterDarkMatch = {
   revealed_peoples_vote_count: number | null;
   revealed_post_call_score: number | null;
   revealed_post_call_vote_count: number | null;
-  revealed_public_feed_opt_in: boolean | null;
-  revealed_public_score: number | null;
-  revealed_public_vote_count: number | null;
 };
 
 export type AfterDarkMessage = {
@@ -205,7 +196,7 @@ export type AfterDarkMessage = {
 };
 
 export const PROFILE_COLUMNS =
-  "id, display_name, gender, birth_year, city, region, lat, lng, bio, height_cm, weight_lbs, latest_score, percentile, admission_status, scan_verified, last_scan_at, scan_expires_at, avatar_path, scan_video_path, extra_photo_paths, active_mode, score_visibility, peoples_score, peoples_vote_count, post_call_score, post_call_vote_count, initial_self_score, after_dark_enabled, after_dark_alias, after_dark_headline, after_dark_photo_path, after_dark_score, after_dark_vote_count, after_dark_linked, public_feed_opt_in, public_score, public_vote_count, created_at, updated_at";
+  "id, display_name, gender, birth_year, city, region, lat, lng, bio, height_cm, weight_lbs, latest_score, percentile, admission_status, scan_verified, last_scan_at, scan_expires_at, avatar_path, scan_video_path, extra_photo_paths, active_mode, score_visibility, peoples_score, peoples_vote_count, post_call_score, post_call_vote_count, initial_self_score, after_dark_enabled, after_dark_alias, after_dark_headline, after_dark_photo_path, after_dark_score, after_dark_vote_count, after_dark_linked, created_at, updated_at";
 
 export const MATCH_COLUMNS =
   "id, user_a, user_b, mode, score_delta, status, created_at, video_call_deadline_at, video_call_completed_at";

@@ -24,9 +24,6 @@ export function normalizeProfile(row: Profile): Profile {
     after_dark_photo_path: row.after_dark_photo_path || null,
     after_dark_score: num(row.after_dark_score),
     after_dark_vote_count: Number(row.after_dark_vote_count ?? 0),
-    public_feed_opt_in: Boolean(row.public_feed_opt_in),
-    public_score: num(row.public_score),
-    public_vote_count: Number(row.public_vote_count ?? 0),
   };
 }
 
@@ -53,9 +50,6 @@ export function normalizeDiscover(row: DiscoverProfile): DiscoverProfile {
     after_dark_vote_count: row.after_dark_vote_count == null ? null : Number(row.after_dark_vote_count),
     yes_count: num(row.yes_count),
     no_count: num(row.no_count),
-    public_feed_opt_in: Boolean(row.public_feed_opt_in),
-    public_score: num(row.public_score),
-    public_vote_count: row.public_vote_count == null ? null : Number(row.public_vote_count),
   };
 }
 
@@ -119,9 +113,6 @@ export function normalizeAfterDarkMatch(row: AfterDarkMatch): AfterDarkMatch {
     revealed_peoples_vote_count: row.both_revealed && row.revealed_peoples_vote_count != null ? Number(row.revealed_peoples_vote_count) : null,
     revealed_post_call_score: row.both_revealed ? num(row.revealed_post_call_score) : null,
     revealed_post_call_vote_count: row.both_revealed && row.revealed_post_call_vote_count != null ? Number(row.revealed_post_call_vote_count) : null,
-    revealed_public_feed_opt_in: row.both_revealed ? Boolean(row.revealed_public_feed_opt_in) : false,
-    revealed_public_score: row.both_revealed ? num(row.revealed_public_score) : null,
-    revealed_public_vote_count: row.both_revealed && row.revealed_public_vote_count != null ? Number(row.revealed_public_vote_count) : null,
   };
 }
 

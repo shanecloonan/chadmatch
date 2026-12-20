@@ -26,26 +26,21 @@ Browser geolocation is offset by a random 0.6–1.4 miles before `lat`/`lng` is 
 
 Classic Swipe writes `cm_swipes` after the member watches the live face video and casts a People's Rating. A mutual like creates a match. Random Match calls `cm_random_match`. Globe at `/globe` is a separate 1-on-1 world chat. Chat is realtime on `cm_messages` and `cm_message_reactions`, with hearts, replies, and photos in `cm-chat-media`. The Lounge is the same pattern on `cm_lounge_messages` and `cm_lounge_reactions`.
 
-## Three ratings
+## Two ratings
 
-Every profile shows three scores, each with the rating count:
+Every profile shows two scores, each with the rating count:
 
 - Members rating: signed-in members rating live video cards. Classic Swipe requires a rating before pass or like. Stored on `peoples_score` / `peoples_vote_count`.
-- Public rating: the open `/rate` feed. Opt-in only. Each device can vote once per opted-in account through `cm_cast_public_rating`, with a unique `(target_id, device_hash)` constraint.
 - Post-call rating: attractiveness out of 10 from the mandatory rating after a match video call. Stored on `post_call_score` / `post_call_vote_count`.
 
-Private-pool Members and Post-call scores stay hidden from other members. Public scores appear only for opted-in profiles.
+Private-pool Members and Post-call scores stay hidden from other members.
 
 ## 24-hour video call
 
 After two people match, `cm_matches.video_call_deadline_at` is 24 hours out. They complete a video call in that window or `cm_expire_stale_matches` marks the match `expired`. Hanging up a connected call writes `video_call_completed_at` and opens a mandatory post-call rating. `cm_get_pending_call_rating` blocks browsing, matching, and the rest of the app until `cm_submit_match_call_rating` saves attractiveness and whether the live call matched the profile.
 
-## Public Rating Feed
-
-`/rate` is open without an account. Members opt in with `cm_set_public_feed_opt_in`. The feed lists opted-in Face Cards through `cm_public_feed_profiles`. `/api/public-feed` and `/api/public-feed/vote` issue an HttpOnly `rm_pub_dev` cookie, hash it, and pass that device hash so each device can vote once per person. Public votes land on `public_score` / `public_vote_count` and never change `peoples_score`. Signed media URLs are created server-side for opted-in live videos and posters only.
-
 ## After Dark
 
-After Dark is a separate, non-explicit casual pool. It is opt-in (`after_dark_enabled`) and uses the After Dark score in that pool. After a mutual Face Card reveal, the main profile shows the Members, Public, and Post-call ratings. Members set an optional alias, headline, and vibe photo at `<user_id>/after-dark/<file>` in the private `cm-scans` bucket. `after_dark_linked` adds an After Dark pill on the normal discover card.
+After Dark is a separate, non-explicit casual pool. It is opt-in (`after_dark_enabled`) and uses the After Dark score in that pool. After a mutual Face Card reveal, the main profile shows the Members and Post-call ratings. Members set an optional alias, headline, and vibe photo at `<user_id>/after-dark/<file>` in the private `cm-scans` bucket. `after_dark_linked` adds an After Dark pill on the normal discover card.
 
 The deck and ratings come from `cm_get_after_dark_profiles` (`swipe` or `rate`). Swipes go through `cm_after_dark_swipe`. Ratings go through `cm_cast_after_dark_vote` and land on `after_dark_score` / `after_dark_vote_count`. Chat is realtime on `cm_after_dark_messages`. `cm_toggle_after_dark_reveal` opens the main card only after both people reveal. `cm_get_after_dark_matches` fills the revealed main-profile columns only when `both_revealed` is true.
