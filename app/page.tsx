@@ -31,7 +31,6 @@ const HERO_POINTS: { title: SiteCopyKey; line: SiteCopyKey; lead?: boolean }[] =
   { title: "home.hero.point.3.title", line: "home.hero.point.3.line", lead: true },
   { title: "home.hero.point.4.title", line: "home.hero.point.4.line", lead: true },
   { title: "home.hero.point.5.title", line: "home.hero.point.5.line" },
-  { title: "home.hero.point.7.title", line: "home.hero.point.7.line" },
   { title: "home.hero.point.8.title", line: "home.hero.point.8.line" },
 ];
 

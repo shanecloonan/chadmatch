@@ -38,6 +38,8 @@ where key in (
   'home.hero.mode.7.line',
   'home.hero.point.6.title',
   'home.hero.point.6.line',
+  'home.hero.point.7.title',
+  'home.hero.point.7.line',
   'home.pools.feedNote',
   'home.ratings.public.title',
   'home.ratings.public.body',
