@@ -12,8 +12,7 @@ import { MATCH_COLUMNS, type DiscoverProfile, type DiscoverTab, type MatchRow } 
 import { AfterDarkPill } from "@/components/after-dark-preview";
 import { Logo } from "@/components/logo";
 import { PhotoStack } from "@/components/photo-stack";
-import { BodyStats, ScoreRow, ThreeRatings, VerifiedBadge } from "@/components/scores";
-import { attachPublicFeedBadges } from "@/lib/public-feed-client";
+import { BodyStats, ScoreRow, ProfileRatings, VerifiedBadge } from "@/components/scores";
 import { RateControl } from "@/components/rate-control";
 import { Button, Empty, Notice } from "@/components/ui";
 import { Copy, Resolved, Shown, useCopyText } from "@/components/copy";
@@ -62,7 +61,7 @@ export function DiscoverBoard() {
       });
       if (rpcError) setError(report(rpcError));
       const rows = ((data ?? []) as DiscoverProfile[]).map(normalizeDiscover);
-      setPeople(await attachPublicFeedBadges(rows));
+      setPeople(rows);
       setDeckIndex(0);
     } catch (cause) {
       setError(report(cause));
@@ -301,12 +300,9 @@ export function DiscoverBoard() {
                 <h2 className="font-serif text-4xl">{card.display_name} {card.birth_year ? new Date().getFullYear() - card.birth_year : ""}</h2>
                 <p className="text-sm text-white/85"><Resolved>{personAgeLine(card, t)}</Resolved></p>
                 <BodyStats height={card.height_cm} weight={card.weight_lbs} light />
-                <ThreeRatings
+                <ProfileRatings
                   membersScore={card.peoples_score}
                   membersCount={card.peoples_vote_count}
-                  publicScore={card.public_score ?? null}
-                  publicCount={card.public_vote_count ?? 0}
-                  publicOptIn={card.public_feed_opt_in}
                   postCallScore={card.post_call_score}
                   postCallCount={card.post_call_vote_count}
                   visibility={card.score_visibility}
@@ -354,12 +350,9 @@ export function DiscoverBoard() {
                     </div>
                     <p className="text-sm text-muted"><Resolved>{personAgeLine(person, t)}</Resolved></p>
                     <BodyStats height={person.height_cm} weight={person.weight_lbs} />
-                    <ThreeRatings
+                    <ProfileRatings
                       membersScore={person.peoples_score}
                       membersCount={person.peoples_vote_count}
-                      publicScore={person.public_score ?? null}
-                      publicCount={person.public_vote_count ?? 0}
-                      publicOptIn={person.public_feed_opt_in}
                       postCallScore={person.post_call_score}
                       postCallCount={person.post_call_vote_count}
                       visibility={person.score_visibility}

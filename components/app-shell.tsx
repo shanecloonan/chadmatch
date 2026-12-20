@@ -29,9 +29,6 @@ export function AppShell({ children, title, header }: { children: React.ReactNod
             <p className="font-serif text-[22px] leading-none"><Copy k="nav.brand" /></p>
             {title ? <p className="mt-1 truncate text-xs text-muted"><Resolved>{title}</Resolved></p> : null}
           </div>
-          <a href="/rate" className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold ${pathname.startsWith("/rate") ? "bg-pink text-white" : "bg-blush text-ink"}`}>
-            <Copy k="nav.publicFeed" />
-          </a>
           <a href="/globe" className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold ${pathname.startsWith("/globe") ? "bg-pink text-white" : "bg-blush text-ink"}`}>
             <Globe size={14} strokeWidth={1.75} />
             <Copy k="nav.globeChat" />

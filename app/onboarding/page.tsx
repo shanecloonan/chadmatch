@@ -29,7 +29,6 @@ function OnboardingForm() {
   const [weight, setWeight] = useState(profile?.weight_lbs ? String(profile.weight_lbs) : "");
   const [bio, setBio] = useState(profile?.bio ?? "");
   const [pool, setPool] = useState<ScoreVisibility>(profile?.score_visibility ?? "public");
-  const [feedOptIn, setFeedOptIn] = useState(Boolean(profile?.public_feed_opt_in));
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(profile?.lat != null && profile.lng != null ? { lat: profile.lat, lng: profile.lng } : null);
   const [initialScore, setInitialScore] = useState(profile?.initial_self_score ?? 6.5);
   const [error, setError] = useState<string | null>(null);
@@ -90,12 +89,6 @@ function OnboardingForm() {
         setError(report(scoreError));
         return;
       }
-      const { error: feedError } = await supabase.rpc("cm_set_public_feed_opt_in", { p_opt_in: feedOptIn });
-      if (feedError) {
-        await refresh();
-        setError(report(feedError));
-        return;
-      }
       await refresh();
       hardNavigate("/scan");
     } catch (cause) {
@@ -139,10 +132,6 @@ function OnboardingForm() {
             </button>
           ))}
         </div>
-        <button type="button" onClick={() => setFeedOptIn((value) => !value)} className={`rounded-2xl p-3 text-left ${feedOptIn ? "bg-ink text-white" : "bg-blush"}`}>
-          <strong><Copy k="onboarding.feed.title" /></strong>
-          <p className="mt-1 text-sm opacity-80"><Copy k="onboarding.feed.body" /></p>
-        </button>
         <InitialRatingField value={initialScore} onChange={setInitialScore} disabled={busy} />
         {error ? <Notice><Shown text={error} /></Notice> : null}
         <Button type="submit" className="w-full" disabled={busy}>{busy ? <Copy k="nav.saving" /> : <Copy k="onboarding.continue" />}</Button>

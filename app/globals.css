@@ -337,7 +337,7 @@ video::-webkit-media-controls-play-button {
   color: white;
   backdrop-filter: blur(10px);
 }
-.landing .site-map-card-card, .landing .site-map-card-feed {
+.landing .site-map-card-card {
   background: linear-gradient(165deg, rgba(255, 59, 119, 0.92), rgba(176, 16, 82, 0.92));
   border-color: transparent;
 }
@@ -375,7 +375,7 @@ video::-webkit-media-controls-play-button {
   font-size: 14px;
 }
 .landing .statement-band {
-  padding: 56px 0 48px;
+  padding: 48px 0 40px;
   background:
     radial-gradient(90% 70% at 0% 0%, rgba(255, 45, 120, 0.28), transparent 46%),
     #161317;
@@ -390,25 +390,25 @@ video::-webkit-media-controls-play-button {
 }
 .landing .statement-lead {
   display: grid;
-  gap: 28px;
+  gap: 22px;
 }
-.landing .statement-lead li { max-width: min(100%, 34rem); }
+.landing .statement-lead li { max-width: min(100%, 38rem); }
 .landing .statement-lead strong {
   display: block;
-  max-width: 11ch;
+  max-width: 12ch;
   font-family: var(--font-serif);
-  font-size: clamp(40px, 7vw, 72px);
+  font-size: clamp(34px, 6vw, 60px);
   font-weight: 400;
   letter-spacing: -0.04em;
-  line-height: 0.92;
+  line-height: 0.94;
   text-wrap: balance;
 }
 .landing .statement-lead li > span {
   display: block;
-  margin-top: 10px;
-  max-width: 28rem;
-  font-size: 16px;
-  line-height: 1.45;
+  margin-top: 8px;
+  max-width: 34rem;
+  font-size: 15px;
+  line-height: 1.4;
   color: rgba(255, 255, 255, 0.78);
 }
 .landing .statement-lead li:nth-child(even) { margin-left: auto; text-align: right; }
@@ -527,8 +527,8 @@ video::-webkit-media-controls-play-button {
   .landing .home-nav { padding: 10px 0; }
   .landing .cta-start { justify-content: center; }
   .landing .cta-start .cta { width: 100%; }
-  .landing .statement-band { padding: 40px 0 32px; }
-  .landing .statement-lead { gap: 22px; }
+  .landing .statement-band { padding: 36px 0 28px; }
+  .landing .statement-lead { gap: 18px; }
   .landing .statement-lead li,
   .landing .statement-lead li:nth-child(even) {
     margin-left: 0;
@@ -537,7 +537,8 @@ video::-webkit-media-controls-play-button {
   }
   .landing .statement-lead strong { max-width: none; }
   .landing .statement-lead li:nth-child(even) > span { margin-left: 0; }
-  .landing .statement-lead strong { font-size: clamp(36px, 11vw, 48px); }
+  .landing .statement-lead strong { font-size: clamp(32px, 9.5vw, 42px); }
+  .landing .statement-lead li > span { font-size: 14.5px; line-height: 1.38; }
   .landing .statement-rows { margin-top: 28px; }
   .landing .statement-rows li,
   .landing .mode-list li {

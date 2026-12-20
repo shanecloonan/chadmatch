@@ -76,12 +76,9 @@ export function ScoreRow({
   );
 }
 
-export function ThreeRatings({
+export function ProfileRatings({
   membersScore,
   membersCount,
-  publicScore,
-  publicCount,
-  publicOptIn = false,
   postCallScore,
   postCallCount,
   visibility,
@@ -90,9 +87,6 @@ export function ThreeRatings({
 }: {
   membersScore: number | null;
   membersCount: number | null;
-  publicScore: number | null;
-  publicCount: number | null;
-  publicOptIn?: boolean | null;
   postCallScore: number | null;
   postCallCount: number | null;
   visibility: ScoreVisibility | null;
@@ -103,14 +97,6 @@ export function ThreeRatings({
   return (
     <div className={`grid gap-1.5 ${light ? "text-white" : "text-ink"}`}>
       <RatingRow labelKey="ratings.members" score={hidden ? null : membersScore} count={hidden ? 0 : membersCount} hidden={hidden} light={light} />
-      <RatingRow
-        labelKey="ratings.public"
-        score={publicOptIn ? publicScore : null}
-        count={publicOptIn ? publicCount : 0}
-        hidden={false}
-        emptyKey={publicOptIn ? "ratings.none" : "ratings.public.off"}
-        light={light}
-      />
       <RatingRow labelKey="ratings.postCall" score={hidden ? null : postCallScore} count={hidden ? 0 : postCallCount} hidden={hidden} light={light} />
     </div>
   );
@@ -121,14 +107,12 @@ function RatingRow({
   score,
   count,
   hidden,
-  emptyKey = "ratings.none",
   light,
 }: {
-  labelKey: "ratings.members" | "ratings.public" | "ratings.postCall";
+  labelKey: "ratings.members" | "ratings.postCall";
   score: number | null;
   count: number | null;
   hidden: boolean;
-  emptyKey?: "ratings.none" | "ratings.public.off";
   light: boolean;
 }) {
   const { t } = useSiteCopy();
@@ -137,7 +121,7 @@ function RatingRow({
     ? t("discover.privatePool")
     : line.score
       ? t("ratings.line", { score: line.score, count: line.count, ratings: t(line.count === 1 ? "ratings.one" : "ratings.many") })
-      : t(emptyKey);
+      : t("ratings.none");
   return (
     <p className={`flex items-baseline justify-between gap-3 text-xs font-semibold ${light ? "text-white" : "text-ink"}`}>
       <span className={light ? "text-white/80" : "text-muted"}><Copy k={labelKey} /></span>

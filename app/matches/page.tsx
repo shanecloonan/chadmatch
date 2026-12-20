@@ -5,7 +5,7 @@ import { RequireProfile, useAuth } from "@/components/auth-provider";
 import { AppShell } from "@/components/app-shell";
 import { Lounge } from "@/components/lounge";
 import { Portrait } from "@/components/portrait";
-import { BodyStats, ThreeRatings } from "@/components/scores";
+import { BodyStats, ProfileRatings } from "@/components/scores";
 import { Empty, Notice } from "@/components/ui";
 import { Copy, Resolved, Shown, useCopyText } from "@/components/copy";
 import { createBrowserSupabase } from "@/lib/supabase";
@@ -104,12 +104,9 @@ function MatchesScreen() {
                 {person ? <div className="mt-2"><BodyStats height={person.height_cm} weight={person.weight_lbs} /></div> : null}
                 {person ? (
                   <div className="mt-2">
-                    <ThreeRatings
+                    <ProfileRatings
                       membersScore={person.peoples_score}
                       membersCount={person.peoples_vote_count}
-                      publicScore={person.public_score ?? null}
-                      publicCount={person.public_vote_count ?? 0}
-                      publicOptIn={person.public_feed_opt_in}
                       postCallScore={person.post_call_score}
                       postCallCount={person.post_call_vote_count}
                       visibility={person.score_visibility}

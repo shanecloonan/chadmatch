@@ -6,7 +6,6 @@ import { Logo } from "@/components/logo";
 import { useSiteCopy } from "@/components/SiteCopyProvider";
 
 const LINKS = [
-  { href: "/rate", label: "home.nav.feed" },
   { href: "/globe", label: "home.nav.globe" },
   { href: "/auth?mode=signin", label: "nav.signIn" },
 ] as const;
